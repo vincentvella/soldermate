@@ -17,6 +17,8 @@ export type Part =
   | { kind: 'led'; color: LedColor }
   /** TO-92, left to right with the flat side facing you. Which leg is the base depends on the part: check its datasheet. */
   | { kind: 'transistor'; name: string }
+  /** 6mm push button across the gap: f and e of one column, then f and e two columns right. Each column's pair is always joined; pressing joins the two pairs. */
+  | { kind: 'button' }
   /** Two interchangeable ends. */
   | { kind: 'wire'; color: WireColor };
 
@@ -141,6 +143,15 @@ export function drawPart(part: Part, pins: Point[], theme: Theme): string {
         (facing === 1 ? label(part.name, x, y - 1.9, 1.2, 4, '#d6d6d6') : '')
       );
     }
+    case 'button': {
+      const x = (a.x + pins[2]!.x) / 2;
+      const y = (a.y + b.y) / 2;
+      return (
+        pins.map((p) => line(p, { x: p.x, y }, theme.lead, 0.7)).join('') +
+        `<rect x="${n(x - 3)}" y="${n(y - 3)}" width="6" height="6" rx="0.4" fill="#2f2f31" ${edge}/>` +
+        `<rect x="${n(x - 2.5)}" y="${n(y - 2.5)}" width="5" height="5" rx="0.3" fill="#b9bcc0"/><circle cx="${n(x)}" cy="${n(y)}" r="1.75" fill="#1f1f20"/>`
+      );
+    }
   }
 }
 
@@ -163,12 +174,19 @@ export function describe(part: Part): string {
       return `${part.color} LED`;
     case 'transistor':
       return `${part.name} transistor`;
+    case 'button':
+      return 'push button';
     case 'wire':
       return `${part.color} jumper wire`;
   }
 }
 
-export const pinCount = (part: Part) => (part.kind === 'transistor' ? 3 : 2);
+/** Pin names in hole order. A button's joined legs share a name. */
+export const PINS: Record<Part['kind'], string[]> = {
+  resistor: ['1', '2'], ceramic: ['1', '2'], electrolytic: ['+', '-'], diode: ['A', 'K'], led: ['A', 'K'],
+  transistor: ['1', '2', '3'], button: ['1', '1', '2', '2'], wire: ['1', '2'],
+};
+export const pinCount = (part: Part) => PINS[part.kind].length;
 
 export type DrawOptions = { theme?: Theme; /** Pixels per millimetre. */ scale?: number };
 
@@ -179,6 +197,10 @@ export const svg = (x: number, y: number, w: number, h: number, scale: number, t
 export function partSvg(part: Part, { theme = themes.auto, scale = 6 }: DrawOptions = {}): string {
   const lies = part.kind === 'resistor' || part.kind === 'diode' || part.kind === 'wire';
   if (lies) return svg(-0.5, -1.6, 4 * PITCH + 1, 3.2, scale, describe(part), drawPart(part, [{ x: 0, y: 0 }, { x: 4 * PITCH, y: 0 }], theme));
+  if (part.kind === 'button') {
+    const [w, h] = [2 * PITCH, 3 * PITCH];
+    return svg(-0.6, -0.6, w + 1.2, h + 1.2, scale, describe(part), drawPart(part, [{ x: 0, y: 0 }, { x: 0, y: h }, { x: w, y: 0 }, { x: w, y: h }], theme));
+  }
   const pins = Array.from({ length: pinCount(part) }, (_, i) => ({ x: i * PITCH, y: 0 }));
   return svg(((pins.length - 1) * PITCH) / 2 - 3.2, -9.2, 6.4, 9.6, scale, describe(part), drawPart(part, pins, theme));
 }

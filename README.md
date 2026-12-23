@@ -9,7 +9,7 @@ partSvg({ kind: 'resistor', value: '4k7', tolerance: 5 }); // yellow, violet, re
 partSvg({ kind: 'ceramic', value: '100nF' }); // marked 104
 ```
 
-Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92) and `wire`. Everything returns an SVG string and there are no dependencies.
+Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92), `button` and `wire`. Everything returns an SVG string and there are no dependencies.
 
 ## Guides
 
@@ -28,7 +28,15 @@ checkGuide(guide); // [] or sentences: missing holes, holes used twice, parts sh
 stepSvg(guide, 0);
 ```
 
-`checkGuide` finds things that can't be put together. It does not check that the circuit works or is safe.
+A wire can leave the board for something that isn't on it: `holes: ['a5', '@Uno D9']`.
+
+`checkGuide` finds things that can't be put together. To check the connections too, give parts an `id` and list what should be joined:
+
+```ts
+checkWiring(guide, [['@Uno D9', 'R1.1'], ['R1.2', 'D1.A'], ['D1.K', '@Uno GND']]); // [] or sentences
+```
+
+Neither checks that the circuit itself works or is safe.
 
 ## Themes
 

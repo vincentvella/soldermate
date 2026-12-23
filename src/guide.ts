@@ -1,10 +1,10 @@
-import { describe, drawPart, n, PITCH, pinCount, svg, themes, type DrawOptions, type Part, type Point, type Theme } from './draw.js';
+import { describe, drawPart, escape, n, PINS, PITCH, pinCount, svg, themes, type DrawOptions, type Part, type Point, type Theme } from './draw.js';
 
 /**
  * Holes on a 30-column breadboard: "a1" to "j30" (a at the bottom), and the rails "top+1", "top-1", "bottom+1", "bottom-1".
- * Give them in the part's pin order.
+ * Give them in the part's pin order. One end of a wire can instead be off the board: "@" and a label, like "@Uno D9".
  */
-export type Placement = { part: Part; holes: string[] };
+export type Placement = { part: Part; holes: string[]; /** Names the part for `checkWiring`, like "R1". */ id?: string };
 export type Step = { text: string; add?: Placement[] };
 export type Guide = { title: string; steps: Step[] };
 
@@ -21,16 +21,47 @@ function findHole(name: string): (Point & { net: string }) | null {
   return { x: column * PITCH, y: ROWS[row]! * PITCH, net };
 }
 
+const isOffBoard = (name: string) => /^@\S/.test(name);
+const LOWER_HALF = 8.5 * PITCH;
+
+/** Why the part can't physically sit in these holes, or null. */
+function misfit(part: Part, pins: Point[]): string | null {
+  const [a, b, c, d] = pins as [Point, Point, Point?, Point?];
+  const apart = Math.hypot(b.x - a.x, b.y - a.y) / PITCH;
+  switch (part.kind) {
+    case 'wire':
+      return null;
+    case 'resistor':
+    case 'diode':
+      return apart < 2.99 || apart > 12 ? 'needs its ends 3 to 12 holes apart' : null;
+    case 'ceramic':
+    case 'electrolytic':
+    case 'led':
+      return apart > 3.01 ? 'needs its legs within 3 holes of each other' : null;
+    case 'transistor':
+      return a.y === b.y && b.y === c!.y && Math.abs(b.x - a.x - (c!.x - b.x)) < 0.01 && apart < 1.01 ? null : 'needs three neighbouring holes in one row';
+    case 'button': {
+      const fits = a.x === b.x && c!.x === d!.x && a.y === c!.y && b.y === d!.y && a.y === ROWS.f! * PITCH && b.y === ROWS.e! * PITCH && Math.abs(c!.x - a.x - 2 * PITCH) < 0.01;
+      return fits ? null : 'must cross the gap: f and e of one column, then f and e two columns to the right';
+    }
+  }
+}
+
 /** Mistakes that would stop the build from going together, as sentences; empty when there are none. Not a circuit check. */
 export function checkGuide(guide: Guide): string[] {
   const problems: string[] = [];
   const taken = new Map<string, string>();
+  const exits = new Map<string, string>();
   guide.steps.forEach((step, i) => {
     for (const { part, holes } of step.add ?? []) {
       const what = `Step ${i + 1}: ${describe(part)}`;
       if (holes.length !== pinCount(part)) problems.push(`${what} needs ${pinCount(part)} holes, got ${holes.length}`);
       const nets = new Set<string>();
+      const pins: Point[] = [];
+      const offBoard = holes.filter(isOffBoard);
+      if (offBoard.length && (part.kind !== 'wire' || offBoard.length > 1)) problems.push(`${what} must be on the board; only one end of a wire can be off it`);
       for (const name of holes) {
+        if (isOffBoard(name)) continue;
         const hole = findHole(name);
         if (!hole) {
           problems.push(`${what} uses ${name}, which is not on the board`);
@@ -40,9 +71,61 @@ export function checkGuide(guide: Guide): string[] {
         else taken.set(name, describe(part));
         if (nets.has(hole.net)) problems.push(`${what} has two pins in the same connected row (${name})`);
         nets.add(hole.net);
+        pins.push(hole);
+        if (offBoard.length) {
+          const exit = `${hole.y > LOWER_HALF ? 'bottom' : 'top'} edge at column ${Math.round(hole.x / PITCH)}`;
+          if (exits.has(exit)) problems.push(`${what} to ${offBoard[0]} leaves over the ${exit}, where the wire to ${exits.get(exit)} already does; use another column`);
+          else exits.set(exit, offBoard[0]!);
+        }
       }
+      const why = pins.length === pinCount(part) && misfit(part, pins);
+      if (why) problems.push(`${what} ${why} (${holes.join(', ')})`);
     }
   });
+  return problems;
+}
+
+/**
+ * Compare what the board really joins with the circuit you meant. Each net lists the pins and off-board labels that should be
+ * connected, like ["R1.2", "D1.A"] or ["R1.1", "@Uno D9"], with pins named as in `PINS`. Run `checkGuide` first.
+ */
+export function checkWiring(guide: Guide, nets: string[][]): string[] {
+  const parent = new Map<string, string>();
+  const root = (node: string): string => {
+    const up = parent.get(node) ?? node;
+    return up === node ? node : root(up);
+  };
+  const nodes = new Set<string>();
+  for (const { part, holes, id } of guide.steps.flatMap((s) => s.add ?? [])) {
+    const spots = holes.map((name) => (isOffBoard(name) ? name : (findHole(name)?.net ?? name)));
+    for (const name of holes) if (isOffBoard(name)) nodes.add(name);
+    spots.forEach((spot, i) => {
+      const pin = part.kind === 'wire' ? spots[0]! : `${id}.${PINS[part.kind][i]}`;
+      if (part.kind !== 'wire') nodes.add(pin);
+      parent.set(root(pin), root(spot));
+    });
+  }
+  const problems: string[] = [];
+  const claimed = new Map<string, string[]>();
+  const listed = new Set(nets.flat());
+  for (const net of nets) {
+    const missing = net.filter((node) => !nodes.has(node));
+    for (const node of missing) problems.push(`${node} is in the circuit but not in the guide`);
+    const present = net.filter((node) => nodes.has(node));
+    const [first, ...rest] = present;
+    if (!first) continue;
+    for (const node of rest) if (root(node) !== root(first)) problems.push(`${node} should connect to ${first} but does not`);
+    for (const r of new Set(present.map(root))) {
+      const other = claimed.get(r);
+      if (other && other !== net) problems.push(`The nets [${other.join(', ')}] and [${net.join(', ')}] should be separate but are joined`);
+      else claimed.set(r, net);
+    }
+  }
+  for (const node of nodes) {
+    if (listed.has(node)) continue;
+    const joined = [...nodes].filter((other) => other !== node && root(other) === root(node));
+    if (joined.length) problems.push(`${node} connects to ${joined.join(', ')} but is not in the circuit`);
+  }
   return problems;
 }
 
@@ -72,12 +155,23 @@ function board(theme: Theme) {
 export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scale = 10 }: DrawOptions = {}): string {
   const step = guide.steps[index];
   if (!step) throw new RangeError(`${guide.title} has no step ${index}`);
+  const labels = guide.steps.flatMap((s) => s.add ?? []).flatMap((p) => p.holes).filter(isOffBoard);
+  const margin = labels.length ? Math.max(...labels.map((l) => l.length)) * 0.85 + 2 : 0;
   const place = ({ part, holes }: Placement) => {
-    const pins = holes.map((name) => {
+    const label = holes.find(isOffBoard);
+    const onBoard = holes.filter((name) => !isOffBoard(name));
+    const pins = onBoard.map((name) => {
       const hole = findHole(name);
       if (!hole) throw new RangeError(`No hole ${name} on the board`);
       return hole;
     });
+    if (label && part.kind === 'wire' && pins[0]) {
+      const [hole] = pins;
+      const down = hole.y > LOWER_HALF;
+      const y = down ? 18 * PITCH + 1 : -PITCH - 1;
+      const text = `<text transform="translate(${n(hole.x + 0.5)} ${n(y + (down ? 1 : -1))}) rotate(-90)" font-family="Helvetica, Arial, sans-serif" font-size="1.5" text-anchor="${down ? 'end' : 'start'}" fill="${theme.text}">${escape(label.slice(1))}</text>`;
+      return { drawn: drawPart(part, [hole, { x: hole.x, y }], theme) + text, pins };
+    }
     if (pins.length !== pinCount(part)) throw new RangeError(`${describe(part)} needs ${pinCount(part)} holes`);
     return { drawn: drawPart(part, pins, theme), pins };
   };
@@ -88,7 +182,7 @@ export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scal
     .flatMap((p) => p.pins)
     .map((p) => `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="1.05" fill="none" stroke="${theme.accent}" stroke-width="0.4"/>`)
     .join('');
-  return svg(-0.2, -PITCH - 0.2, (COLUMNS + 1) * PITCH + 0.4, 19 * PITCH + 0.4, scale, `${guide.title}, step ${index + 1}: ${step.text}`,
+  return svg(-0.2, -PITCH - 0.2 - margin, (COLUMNS + 1) * PITCH + 0.4, 19 * PITCH + 0.4 + 2 * margin, scale, `${guide.title}, step ${index + 1}: ${step.text}`,
     `${board(theme)}<g${fade}>${before.map((p) => p.drawn).join('')}</g>${now.map((p) => p.drawn).join('')}${rings}`);
 }
 
