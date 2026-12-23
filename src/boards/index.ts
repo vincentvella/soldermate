@@ -1,16 +1,25 @@
-import { breadboard } from './breadboard.js';
+import { breadboard, type BreadboardSize } from './breadboard.js';
 import type { Surface } from './define.js';
 import { perfboard } from './perfboard.js';
+import { protoboard, type ProtoboardName } from './protoboard.js';
 
 export type { Hole, Surface } from './define.js';
 
 export type Board =
-  /** Half size: "a1" to "j30" with row a at the bottom, and the rails "top+1", "top-1", "bottom+1", "bottom-1". */
-  | { kind: 'breadboard' }
+  /** "a1" to "j30" with row a at the bottom, and the rails "top+1", "top-1", "bottom+1", "bottom-1". Half size when `size` is left out; full has 63 columns, and mini has 17 and no rails. */
+  | { kind: 'breadboard'; size?: BreadboardSize }
   /** Separate plated holes, "a1" at the bottom left, seen from the parts side. A 4 × 6 cm board is 20 columns by 14 rows. */
-  | { kind: 'perfboard'; columns: number; rows: number };
+  | { kind: 'perfboard'; columns: number; rows: number }
+  /** A solder board whose holes are already joined in strips, from `PROTOBOARDS`. Named like a perfboard's. */
+  | { kind: 'protoboard'; name: ProtoboardName };
 
-export const surface = (board: Board = { kind: 'breadboard' }): Surface => (board.kind === 'breadboard' ? breadboard : perfboard(board.columns, board.rows));
+/** Whether parts are soldered to it, so it can also be worked on from beneath. */
+export const isSoldered = (board?: Board) => board !== undefined && board.kind !== 'breadboard';
+
+export function surface(board: Board = { kind: 'breadboard' }): Surface {
+  if (board.kind === 'breadboard') return breadboard(board.size);
+  return board.kind === 'perfboard' ? perfboard(board.columns, board.rows) : protoboard(board.name);
+}
 
 /** Every hole a run through these corners passes over, or null when a leg of it isn't straight along a row or column. */
 export function holesAlong(board: Surface, corners: string[]): string[] | null {

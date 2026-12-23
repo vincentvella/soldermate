@@ -4,7 +4,7 @@ import type { Point } from '../geometry.js';
 
 /** Something wired to the board but not on it. To add one, write one of these and list it in `devices/index.ts`. */
 export type DeviceDefinition = {
-  pads: ({ name: string } & Point)[];
+  pads: ({ name: string; /** Moves this name further in, past another row's. */ drop?: number } & Point)[];
   /** Millimetres, but not to scale with the board. */
   size: [width: number, height: number];
   /** How far down the pad names go. */
@@ -15,7 +15,7 @@ export type DeviceDefinition = {
   ink?: string;
   /** What it is, or which pad does what, for a model choosing one. */
   about?: string;
-  /** Drawn with the pads along the top; turned over when the device sits above the board. */
+  /** Drawn with the pads along the top; turned half round when the device sits above the board. */
   Art: ComponentType;
 };
 

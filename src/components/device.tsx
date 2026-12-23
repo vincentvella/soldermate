@@ -7,18 +7,18 @@ import { Drawing, type DrawingOptions } from './drawing.js';
 
 type BodyProps = { device: DeviceData; theme: Theme; /** Where a point on the device goes in the drawing. */ at: (p: Point) => Point; upsideDown?: boolean };
 
-/** A device with its pads and names. Upside down turns the device over but keeps its text upright. */
+/** A device with its pads and names. Upside down turns the device half round but keeps its text upright. */
 export function DeviceBody({ device, theme, at, upsideDown }: BodyProps) {
   const { pads, size, names, ink = theme.text, sideways, Art } = deviceDefinition(device);
   const origin = at({ x: 0, y: 0 });
   return (
     <>
-      <G transform={`translate(${n(origin.x)} ${n(origin.y)})${upsideDown ? ' scale(1 -1)' : ''}`}><Art /></G>
+      <G transform={`translate(${n(origin.x)} ${n(origin.y)})${upsideDown ? ' rotate(180)' : ''}`}><Art /></G>
       {pads.map((pad) => (
         <G key={pad.name}>
           <Pad at={at(pad)} r={sideways ? 0.8 : 1.1} />
           {/* Names go inwards from whichever long edge the pad is on. */}
-          <Label {...at({ x: pad.x, y: pad.y > size[1] / 2 ? size[1] - names - 2 : names + (sideways ? 2 : 0) })} size={sideways ? 1.7 : 2} width={sideways ? 5 : 5.6} fill={ink} turn={sideways ? -90 : undefined}>{pad.name}</Label>
+          <Label {...at({ x: pad.x, y: pad.y > size[1] / 2 ? size[1] - names - 2 : names + (sideways ? 2 : 0) + (pad.drop ?? 0) })} size={sideways ? 1.7 : 2} width={sideways ? 5 : 5.6} fill={ink} turn={sideways ? -90 : undefined}>{pad.name}</Label>
         </G>
       ))}
       <Label {...at({ x: size[0] / 2, y: size[1] + 2.2 })} size={2.4} width={size[0] + 4} fill={theme.text}>{device.kind === 'other' ? device.name : device.id}</Label>

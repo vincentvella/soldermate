@@ -1,4 +1,5 @@
 export type { Board } from './boards/index.js';
+export { PROTOBOARDS, type ProtoboardName } from './boards/protoboard.js';
 export { Device, type DeviceProps } from './components/device.js';
 export type { DrawingOptions } from './components/drawing.js';
 export { GuideStep, type GuideStepProps } from './components/guide-step.js';

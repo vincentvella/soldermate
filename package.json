@@ -1,6 +1,6 @@
 {
   "name": "sprue",
-  "version": "0.3.1",
+  "version": "0.4.1",
   "description": "React components that draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
   "type": "module",

@@ -1,19 +1,17 @@
-import { G, Path, Rect } from '#svg';
+import { Path, Rect } from '#svg';
 import { n, PITCH } from '../geometry.js';
-import { Mark, type Surface } from './define.js';
-
-const letter = (row: number) => String.fromCharCode(97 + row);
+import { dots, EdgeNames, upTo, type Surface } from './define.js';
 
 export function perfboard(columns: number, rows: number): Surface {
   const width = (columns + 1) * PITCH;
-  const across = Array.from({ length: columns }, (_, i) => i + 1);
-  const up = Array.from({ length: rows }, (_, i) => i);
+  const [top, bottom] = [-PITCH, rows * PITCH];
   const yOf = (row: number) => (rows - 1 - row) * PITCH;
-  const dots = up.flatMap((row) => across.map((c) => `M${n(c * PITCH)} ${n(yOf(row))}h0.01`)).join('');
+  const lettered = upTo(rows).map((r) => ({ name: String.fromCharCode(96 + r), y: yOf(r - 1) }));
+  const holes = dots(lettered.flatMap(({ y }) => upTo(columns).map((c) => ({ x: c * PITCH, y }))));
   return {
     width,
-    top: -PITCH,
-    bottom: rows * PITCH,
+    top,
+    bottom,
     find(name) {
       const m = name.match(/^([a-z])([1-9]\d?)$/);
       const row = m ? m[1]!.charCodeAt(0) - 97 : rows;
@@ -22,24 +20,10 @@ export function perfboard(columns: number, rows: number): Surface {
     },
     Drawing: ({ theme, flipped }) => (
       <>
-        <Rect x={0} y={-PITCH} width={n(width)} height={n((rows + 1) * PITCH)} rx={1.5} fill={theme.perf} stroke={theme.outline} strokeWidth={0.2} />
-        {up.map((row) => (
-          <G key={row}>
-            <Mark x={0.8} y={yOf(row)} size={1.3} fill={theme.print}>{letter(row)}</Mark>
-            <Mark x={width - 0.8} y={yOf(row)} size={1.3} fill={theme.print}>{letter(row)}</Mark>
-          </G>
-        ))}
-        {across.map((c) => {
-          const x = (flipped ? columns + 1 - c : c) * PITCH;
-          return (
-            <G key={c}>
-              <Mark x={x} y={-PITCH + 0.8} size={1.2} fill={theme.print}>{String(c)}</Mark>
-              <Mark x={x} y={rows * PITCH - 0.8} size={1.2} fill={theme.print}>{String(c)}</Mark>
-            </G>
-          );
-        })}
-        <Path d={dots} stroke={theme.pad} strokeWidth={1.7} strokeLinecap="round" fill="none" />
-        <Path d={dots} stroke={theme.hole} strokeWidth={0.9} strokeLinecap="round" fill="none" />
+        <Rect x={0} y={top} width={n(width)} height={n(bottom - top)} rx={1.5} fill={theme.perf} stroke={theme.outline} strokeWidth={0.2} />
+        <EdgeNames rows={lettered} columns={upTo(columns).map((c) => ({ name: String(c), x: (flipped ? columns + 1 - c : c) * PITCH }))} width={width} top={top} bottom={bottom} theme={theme} />
+        <Path d={holes} stroke={theme.pad} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+        <Path d={holes} stroke={theme.hole} strokeWidth={0.9} strokeLinecap="round" fill="none" />
       </>
     ),
   };

@@ -42,6 +42,18 @@ checkWiring(guide, [['@Uno D9', 'R1.1'], ['R1.2', 'D1.A'], ['D1.K', '@Uno GND']]
 
 Neither checks that the circuit itself works or is safe.
 
+### Boards
+
+`board` is a half-size breadboard when left out.
+
+| `board` | What it is |
+| --- | --- |
+| `{ kind: 'breadboard', size: 'full' }` | 63 columns; `'half'` has 30, and `'mini'` has 17 and no rails |
+| `{ kind: 'perfboard', columns, rows }` | Separate holes, any size up to 26 rows |
+| `{ kind: 'protoboard', name: '7x7 strips' }` | A solder board with holes already joined in strips; the names are in `PROTOBOARDS` |
+
+A protoboard is worked on like a perfboard, below, with fewer joints to make. Its real one has no letters or numbers, so mark column 1 and row a.
+
 ### Perfboard
 
 Give the guide a `board`. Every hole is separate, so joints are made underneath, in steps of their own. Those are drawn with the board turned over.
@@ -102,6 +114,7 @@ Each kind is one file that holds everything about it: pins, size, which holes it
 | --- | --- | --- |
 | a part that goes in holes | a `PartDefinition` in `src/parts/` | `src/parts/index.ts` |
 | a ready-made board with fixed pins | a `ModuleDefinition` in `src/modules/` | `src/modules/index.ts` |
+| a solder board with joined strips | a layout in `PROTOBOARDS` | `src/boards/protoboard.tsx` |
 | something wired from off the board | a `DeviceDefinition` in `src/devices/` | `src/devices/index.tsx` |
 
 Types, checks, the parts list and the model's instructions all read from those lists. Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native. All sizes are in millimetres.

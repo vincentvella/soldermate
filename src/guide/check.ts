@@ -1,6 +1,6 @@
-import { holesAlong, surface } from '../boards/index.js';
+import { holesAlong, isSoldered, surface } from '../boards/index.js';
 import { findPad, padNames } from '../devices/index.js';
-import { overlap, PITCH, type Box, type Point } from '../geometry.js';
+import { overlap, type Box, type Point } from '../geometry.js';
 import { definition, describe, pinNames } from '../parts/index.js';
 import { arrange, leavesDown } from './arrange.js';
 import { isOffBoard, isUnder, placements, type Guide } from './model.js';
@@ -8,7 +8,7 @@ import { isOffBoard, isUnder, placements, type Guide } from './model.js';
 /** Mistakes that would stop the build from going together, as sentences; empty when there are none. Not a circuit check. */
 export function checkGuide(guide: Guide): string[] {
   const board = surface(guide.board);
-  const perf = guide.board?.kind === 'perfboard';
+  const soldered = isSoldered(guide.board);
   const devices = guide.devices ?? [];
   const arrangement = arrange(board, guide);
   const problems: string[] = [];
@@ -28,7 +28,7 @@ export function checkGuide(guide: Guide): string[] {
       const under = isUnder(part);
       const what = `Step ${i + 1}: ${id ? `${id}, ` : ''}${describe(part)}`;
       const count = pinNames(part).length;
-      if (under && !perf) problems.push(`${what} goes beneath the board, which only a perfboard allows`);
+      if (under && !soldered) problems.push(`${what} goes beneath the board, which only a perfboard or protoboard allows`);
       if (part.kind === 'trace' ? holes.length < 2 : holes.length !== count) problems.push(`${what} needs ${count || 'at least 2'} holes, got ${holes.length}`);
       const offBoard = holes.filter(isOffBoard);
       const pads = offBoard.map((name) => findPad(devices, name));
@@ -58,7 +58,7 @@ export function checkGuide(guide: Guide): string[] {
         if (nets.has(hole.net)) problems.push(`${what} has two pins in the same connected row (${name})`);
         nets.add(hole.net);
         if (offBoard.length) {
-          const exit = `${leavesDown(guide, board, arrangement, hole, offBoard[0]!) ? 'bottom' : 'top'} edge at column ${Math.round(hole.x / PITCH)}`;
+          const exit = `${leavesDown(guide, board, arrangement, hole, offBoard[0]!) ? 'bottom' : 'top'} edge at column ${name.match(/\d+$/)![0]}`;
           if (exits.has(exit)) problems.push(`${what} to ${offBoard[0]} leaves over the ${exit}, where the wire to ${exits.get(exit)} already does; use another column`);
           else exits.set(exit, offBoard[0]!);
         }
@@ -66,7 +66,7 @@ export function checkGuide(guide: Guide): string[] {
       if (pins.length !== holes.length - offBoard.length) continue;
       if (part.kind === 'trace' && holes.length > 1 && !holesAlong(board, holes)) problems.push(`${what} must run straight along a row or column between corners (${holes.join(', ')})`);
       if (under) continue;
-      const why = pins.length === count && definition(part).misfit(part, pins, !perf);
+      const why = pins.length === count && definition(part).misfit(part, pins, !soldered);
       if (why) problems.push(`${what} ${why} (${holes.join(', ')})`);
       const { boxes, raised } = why || pins.length !== count ? { boxes: [], raised: true } : definition(part).footprint(part, pins);
       const inBoard = pins.filter((p) => !onSocket.has(p));

@@ -1,4 +1,6 @@
-import type { Board } from '../boards/index.js';
+import { BREADBOARDS } from '../boards/breadboard.js';
+import { isSoldered, type Board } from '../boards/index.js';
+import { PROTOBOARDS } from '../boards/protoboard.js';
 import type { DeviceDefinition } from '../devices/define.js';
 import { DEVICES, type Device, type DeviceKind } from '../devices/index.js';
 import type { ModuleDefinition } from '../modules/define.js';
@@ -24,28 +26,39 @@ export const GUIDE_SCHEMA = object({
   steps: list(object({ text: { type: 'string' }, add: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: KINDS }, value: nullable, size: nullable, color: nullable, holes: strings })) })),
 });
 
-const BREADBOARD = `The board is a 30-column half-size breadboard drawn with row j at the top and row a at the bottom.
-- Holes: "a1" to "j30". In each column, a-e are joined to each other, and f-j are joined to each other; the gap between e and f is not joined.
-- Rails: "top+1".."top+30" are one joined strip, likewise "top-", "bottom+", "bottom-". The four rails are separate from each other. Rows top to bottom: top+, top-, j i h g f, gap, e d c b a, bottom+, bottom-.
+const breadboard = ({ columns, rails }: { columns: number; rails: boolean }) => `The board is a ${columns}-column breadboard drawn with row j at the top and row a at the bottom.
+- Holes: "a1" to "j${columns}". In each column, a-e are joined to each other, and f-j are joined to each other; the gap between e and f is not joined.
+${rails ? `- Rails: "top+1".."top+${columns}" are one joined strip, likewise "top-", "bottom+", "bottom-". The four rails are separate from each other. Rows top to bottom: top+, top-, j i h g f, gap, e d c b a, bottom+, bottom-.` : '- It has no power rails. Rows top to bottom: j i h g f, gap, e d c b a.'}
 - One leg per hole. Two legs that should connect go in different holes of the same strip.
 - A button goes in holes f, e of one column, then f, e two columns right, e.g. ["f5","e5","f7","e7"].
 - Standing parts (LEDs, capacitors, TO-92) are drawn rising about 3 rows above their legs, so keep other holes out of that space where you can.
 - Controller boards stay off the board. Do not use the kinds module, underwire or trace.`;
 
-const perfboard = (columns: number, rows: number) => `The board is a perfboard with ${columns} columns (1 to ${columns}, left to right) and ${rows} rows (a at the bottom to ${String.fromCharCode(96 + rows)} at the top), seen from the parts side. Holes are 2.54mm apart, named like "c12".
-- Every hole is separate: nothing is joined until you join it underneath. One leg or wire end per hole.
-- trace: bare wire and solder on the underside. holes are its corners, each run straight along a row or column. It joins EVERY hole it passes over, including any legs there, so route it around holes that belong to other nets. Two traces that cross are joined.
+/** What a board that is soldered on looks like, then how to work on one. */
+function solderBoard(board: Exclude<Board, { kind: 'breadboard' }>): string {
+  const { columns, rows } = board.kind === 'perfboard' ? board : { columns: PROTOBOARDS[board.name].columns, rows: PROTOBOARDS[board.name].rows.length };
+  const joined = board.kind === 'perfboard'
+    ? '- Every hole is separate: nothing is joined until you join it underneath. One leg or wire end per hole.\n- Leave a free hole at each corner for mounting screws.'
+    : `- Some holes are already joined by copper strips. ${PROTOBOARDS[board.name].about} Everything else is separate until you join it.
+- Use the strips for as many joints as you can. One leg or wire end per hole; legs that should connect go in different holes of the same strip, and legs that should not must be in different strips.
+- The real board has no letters or numbers printed on it, so in step 1 say to mark column 1 and row a.`;
+  return `The board is a ${board.kind} with ${columns} columns (1 to ${columns}, left to right) and ${rows} rows (a at the bottom to ${String.fromCharCode(96 + rows)} at the top), seen from the parts side. Holes are 2.54mm apart, named like "c2".
+${joined}
+${SOLDERING}`;
+}
+
+const SOLDERING = `- trace: bare wire and solder on the underside. holes are its corners, each run straight along a row or column. It joins EVERY hole it passes over, including any legs there, so route it around holes that belong to other nets. Two traces that cross are joined.
 - underwire: insulated wire on the underside from one hole to another, soldered to pads that already hold a leg. It joins only its two ends, so use it to cross other traces. Has a color.
 - Each step works on one side only: either parts and wires on top, or traces and underwires beneath. Put an underside step after the parts it joins.
 - Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs, power-transistor 10 x 4.4mm, sot23-adapter 8 x 2.5mm, chip 6.4mm by 2.54mm per pin pair, connector 6mm deep and about 2.5mm longer each end than its pins.
 - A button takes a hole, the hole 3 rows below, then the same two holes 2 columns right.
 - module: value is its exact name; holes in the pin order given. Offsets are (columns right, rows DOWN) from the first pin, and the whole part may be turned in quarter turns but not mirrored:
 ${Object.entries(MODULES as Record<string, ModuleDefinition>).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
-- Keep the layout compact, with short traces. Leave a free hole at each corner for mounting screws.`;
+- Keep the layout compact, with short traces.`;
 
 /** System prompt for one board. The user prompt is yours: the project, and the parts to use. */
-export const guidePrompt = (board: Board) => `You turn an electronics project into a step-by-step guide for a beginner who is ${board.kind === 'breadboard' ? 'building it on a breadboard' : 'soldering it on perfboard'}.
-${board.kind === 'breadboard' ? BREADBOARD : perfboard(board.columns, board.rows)}
+export const guidePrompt = (board: Board) => `You turn an electronics project into a step-by-step guide for a beginner who is ${isSoldered(board) ? `soldering it on ${board.kind}` : 'building it on a breadboard'}.
+${board.kind === 'breadboard' ? breadboard(BREADBOARDS[board.size ?? 'half']) : solderBoard(board)}
 Kinds, with their holes in this pin order:
 ${Object.entries(PARTS as Record<string, PartDefinition<Part>>).flatMap(([kind, { ask }]) => (ask ? [`- ${kind} ${ask}`] : [])).join('\n')}
 Put a part on the board whenever one of these kinds can draw it.

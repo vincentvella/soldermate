@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Circle, G, Text } from '#svg';
-import { surface, type Surface } from '../boards/index.js';
+import { isSoldered, surface, type Surface } from '../boards/index.js';
 import { findPad } from '../devices/index.js';
 import { n, type Point } from '../geometry.js';
 import { arrange, beside, depth, leavesDown, wirePath, type Arrangement } from '../guide/arrange.js';
@@ -52,7 +52,7 @@ function Placed({ placement, scene }: { placement: Placement; scene: Scene }) {
   const count = pinNames(part).length;
   if (part.kind === 'trace' ? pins.length < 2 : pins.length !== count) throw new RangeError(`${describe(part)} needs ${count || 'at least 2'} holes`);
   const { Front, Above = Front } = definition(part);
-  const View = scene.guide.board?.kind === 'perfboard' ? Above : Front;
+  const View = isSoldered(scene.guide.board) ? Above : Front;
   return <View part={part} pins={pins} theme={scene.theme} />;
 }
 

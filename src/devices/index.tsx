@@ -7,14 +7,17 @@ import { batteryHolder } from './battery-holder.js';
 import { changeoverSwitch } from './changeover-switch.js';
 import { dcJack } from './dc-jack.js';
 import { fan } from './fan.js';
+import { kd2Button } from './kd2-button.js';
 import { keypad4x4 } from './keypad-4x4.js';
 import { lcd1602 } from './lcd-1602.js';
 import { ledRing } from './led-ring.js';
 import { addressableStrip, ledStrip } from './led-strip.js';
 import { litButton } from './lit-button.js';
 import { panelButton } from './panel-button.js';
+import { piTouchscreen } from './pi-touchscreen.js';
 import { potentiometer } from './potentiometer.js';
 import { prewiredLed } from './prewired-led.js';
+import { raspberryPi } from './raspberry-pi.js';
 import { servo } from './servo.js';
 import { toggleSwitch } from './toggle-switch.js';
 import { usbCable } from './usb-cable.js';
@@ -31,6 +34,7 @@ export const DEVICES = {
   'usb-cable': usbCable,
   'changeover-switch': changeoverSwitch,
   'lit-button': litButton,
+  'kd2-button': kd2Button,
   potentiometer,
   'led-strip': ledStrip,
   'addressable-strip': addressableStrip,
@@ -40,6 +44,8 @@ export const DEVICES = {
   'analog-keypad': analogKeypad,
   'lcd-1602': lcd1602,
   'arduino-uno': arduinoUno,
+  'raspberry-pi': raspberryPi,
+  'pi-touchscreen': piTouchscreen,
 } satisfies Record<string, DeviceDefinition>;
 export type DeviceKind = keyof typeof DEVICES;
 

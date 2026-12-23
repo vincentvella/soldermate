@@ -51,8 +51,9 @@ export function arrange(board: Surface, guide: Guide): Arrangement {
   return { spots, left, right };
 }
 
-/** Where a point on a device lands beside the board. */
-export const beside = (board: Surface, spot: Spot, p: Point): Point => ({ x: spot.x + p.x, y: spot.down ? board.bottom + CHANNEL + p.y : board.top - CHANNEL - p.y });
+/** Where a point on a device lands beside the board. Above it the device is turned half round, not mirrored: its pin order is real. */
+export const beside = (board: Surface, spot: Spot, p: Point): Point =>
+  spot.down ? { x: spot.x + p.x, y: board.bottom + CHANNEL + p.y } : { x: spot.x + deviceDefinition(spot.device).size[0] - p.x, y: board.top - CHANNEL - p.y };
 
 /** How far the drawing reaches past the board's edge on this device's side. */
 export const depth = (spot: Spot) => CHANNEL + deviceDefinition(spot.device).size[1] + 4;

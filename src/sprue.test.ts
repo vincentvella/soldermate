@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../demo/afterglow';
 import { lamp } from '../demo/lamp';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, themes, type DeviceKind, type Guide, type ModuleName, type PartData as Part } from './index';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
 import { partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
@@ -162,7 +162,7 @@ test('readGuide turns a model reply into a guide, or says what is wrong', () => 
   expect(readGuide(reply([r1], [['R1.1', 'R1.2']]), board).problems[0]).toContain('should connect');
   expect(readGuide(reply([{ ...r1, kind: 'led', color: 'pink' }]), board).problems[0]).toContain('color must be one of');
   expect(() => readGuide({ nope: 1 }, board)).toThrow('not a guide');
-  for (const b of [board, { kind: 'perfboard', columns: 20, rows: 14 } as const]) expect(guidePrompt(b)).not.toMatch(/undefined|\[object/);
+  for (const b of [board, { kind: 'breadboard', size: 'mini' }, { kind: 'perfboard', columns: 20, rows: 14 }, { kind: 'protoboard', name: '7x7 strips' }] satisfies Board[]) expect(guidePrompt(b)).not.toMatch(/undefined|\[object/);
 });
 
 test('every device, module and connector draws in a guide', () => {
@@ -212,4 +212,48 @@ test('the Pro Micro body reaches further out at its USB end', () => {
   expect(-box(at).y).toBeCloseTo(3.8, 1);
   const turned = at.map(({ x, y }) => ({ x: -y, y: x })); // a quarter turn clockwise: USB on the right
   expect(box(turned).x + box(turned).w).toBeCloseTo(3.8, 1);
+});
+
+test('breadboards come in three sizes', () => {
+  const check = (size: 'full' | 'mini', ...holes: string[]) => checkGuide({ ...build({ part: { kind: 'wire', color: 'red' }, holes }), board: { kind: 'breadboard', size } }).join();
+  expect(check('full', 'a63', 'top+63')).toBe('');
+  expect(check('full', 'a63', 'a64')).toContain('a64, which is not on the board');
+  expect(check('mini', 'a1', 'j17')).toBe('');
+  expect(check('mini', 'a1', 'top+1')).toContain('not on the board'); // no rails
+});
+
+test('protoboards are joined in strips, and soldered', () => {
+  const on = (name: ProtoboardName, ...steps: Guide['steps'][number]['add'][]): Guide => ({ ...perf(...steps), board: { kind: 'protoboard', name } });
+  const wire = (...holes: string[]) => ({ part: { kind: 'wire', color: 'red' } as Part, holes });
+  const problems = (...args: Parameters<typeof on>) => checkGuide(on(...args)).join();
+  for (const name of Object.keys(PROTOBOARDS) as ProtoboardName[]) {
+    expect(problems(name, [wire('a1', 'b1')])).toBe('');
+    expect(stepSvg(on(name, [wire('a1', 'b1')], [{ part: { kind: 'trace' }, holes: ['a1', 'b1'] }]), 1)).not.toMatch(/NaN|undefined|Infinity/);
+  }
+  expect(problems('4x4 strips', [wire('a1', 'a4')])).toContain('same connected row');
+  // The 7x7 one's strips stop at the middle, where there is a screw hole.
+  expect(problems('7x7 strips', [wire('a3', 'a5')])).toBe('');
+  expect(problems('7x7 strips', [wire('a5', 'a7')])).toContain('same connected row');
+  expect(problems('7x7 strips', [wire('d3', 'a1')])).toContain('d3, which is not on the board');
+  const big = 'solderable breadboard';
+  expect(problems(big, [wire('f1', 'f37')])).toContain('same connected row');
+  expect(problems(big, [wire('b2', 'e2')])).toContain('same connected row');
+  expect(problems(big, [wire('e2', 'g2')])).toBe('');
+  expect(problems(big, [{ part: { kind: 'chip', name: 'NE555', pins: 8 }, holes: ['e5', 'e6', 'e7', 'e8', 'g8', 'g7', 'g6', 'g5'] }])).toBe('');
+  expect(problems(big, [{ part: { kind: 'button' }, holes: ['g5', 'e5', 'g7', 'e7'] }])).toBe('');
+  // The strip joins two legs, and a trace joins two strips.
+  const led = on(big, [{ id: 'R1', part: resistor, holes: ['b1', 'b5'] }, { id: 'R2', part: resistor, holes: ['c5', 'c9'] }, { id: 'R3', part: resistor, holes: ['h9', 'h13'] }], [{ part: { kind: 'trace' }, holes: ['e9', 'g9'] }]);
+  expect(checkGuide(led)).toEqual([]);
+  expect(checkWiring(led, [['R1.2', 'R2.1'], ['R2.2', 'R3.1']])).toEqual([]);
+});
+
+test('a device above the board is turned round, not mirrored', () => {
+  const wire = (hole: string, pad: string) => ({ part: { kind: 'wire', color: 'red' } as Part, holes: [hole, `@Pi ${pad}`] });
+  const ends = (row: string) => {
+    const guide: Guide = { ...perf([wire(`${row}5`, '3V3'), wire(`${row}9`, 'GPIO26')]), devices: [{ id: 'Pi', kind: 'raspberry-pi' }] };
+    return [...stepSvg(guide, 0).matchAll(/d="M[^"]*V[^"]*C[^"]* ([-\d.]+) [-\d.]+"/g)].map((m) => Number(m[1]));
+  };
+  const [below, above] = [ends('a'), ends('n')];
+  expect(below.at(-1)!).toBeGreaterThan(below[0]!); // pin 1 is on the left with the header at the top
+  expect(above.at(-1)!).toBeLessThan(above[0]!);
 });

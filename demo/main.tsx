@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { describe, Device, DEVICES, GuideStep, MODULES, Part, partsList, resistorBands, type DeviceKind, type Guide, type ModuleName, type PartData } from '../src/index';
+import { describe, Device, DEVICES, GuideStep, MODULES, Part, partsList, PROTOBOARDS, resistorBands, type Board, type DeviceKind, type Guide, type ModuleName, type PartData, type ProtoboardName } from '../src/index';
 import { afterglow } from './afterglow';
 import { lamp } from './lamp';
 
@@ -60,6 +60,25 @@ function Devices() {
   );
 }
 
+const BOARDS: [string, Board][] = [
+  ['Full-size breadboard', { kind: 'breadboard', size: 'full' }],
+  ['Half-size breadboard', { kind: 'breadboard' }],
+  ['Mini breadboard', { kind: 'breadboard', size: 'mini' }],
+  ['1 inch perfboard', { kind: 'perfboard', columns: 9, rows: 9 }],
+  ...(Object.keys(PROTOBOARDS) as ProtoboardName[]).map((name): [string, Board] => [`Protoboard: ${name}`, { kind: 'protoboard', name }]),
+];
+
+function Boards() {
+  return (
+    <section>
+      <h2>Boards</h2>
+      <div className="tray">
+        {BOARDS.map(([title, board]) => <figure key={title}><GuideStep guide={{ title, board, steps: [{ text: 'Empty' }] }} step={0} scale={5} /><figcaption>{title}</figcaption></figure>)}
+      </div>
+    </section>
+  );
+}
+
 function GuideView({ guide }: { guide: Guide }) {
   const [step, setStep] = useState(0);
   return (
@@ -97,6 +116,7 @@ function App() {
       </header>
       <Parts />
       <Devices />
+      <Boards />
       <h2>{guide.title}</h2>
       <p>
         <label>Guide{' '}
