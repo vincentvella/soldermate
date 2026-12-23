@@ -7,11 +7,14 @@ import { batteryHolder } from './battery-holder.js';
 import { changeoverSwitch } from './changeover-switch.js';
 import { dcJack } from './dc-jack.js';
 import { fan } from './fan.js';
+import { fuseHolder } from './fuse-holder.js';
 import { kd2Button } from './kd2-button.js';
 import { keypad4x4 } from './keypad-4x4.js';
 import { lcd1602 } from './lcd-1602.js';
 import { ledRing } from './led-ring.js';
 import { addressableStrip, ledStrip } from './led-strip.js';
+import { lipoBattery } from './lipo-battery.js';
+import { lipoCharger } from './lipo-charger.js';
 import { litButton } from './lit-button.js';
 import { panelButton } from './panel-button.js';
 import { piTouchscreen } from './pi-touchscreen.js';
@@ -21,6 +24,7 @@ import { raspberryPi } from './raspberry-pi.js';
 import { servo } from './servo.js';
 import { toggleSwitch } from './toggle-switch.js';
 import { usbCable } from './usb-cable.js';
+import { voltageConverter } from './voltage-converter.js';
 
 /** Every device, by the kind a guide uses for it. */
 export const DEVICES = {
@@ -32,6 +36,10 @@ export const DEVICES = {
   '9v-battery': battery9v,
   'dc-jack': dcJack,
   'usb-cable': usbCable,
+  'lipo-battery': lipoBattery,
+  'lipo-charger': lipoCharger,
+  'voltage-converter': voltageConverter,
+  'fuse-holder': fuseHolder,
   'changeover-switch': changeoverSwitch,
   'lit-button': litButton,
   'kd2-button': kd2Button,

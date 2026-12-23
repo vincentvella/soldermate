@@ -23,7 +23,20 @@ export const GUIDE_SCHEMA = object({
   title: { type: 'string' },
   devices: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: [...Object.keys(DEVICES), 'other'] }, name: nullable, pads: { anyOf: [strings, { type: 'null' }] } })),
   nets: list(strings),
-  steps: list(object({ text: { type: 'string' }, add: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: KINDS }, value: nullable, size: nullable, color: nullable, holes: strings })) })),
+  steps: list(object({ text: { type: 'string' }, add: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: KINDS }, value: nullable, size: nullable, color: nullable, pins: { anyOf: [strings, { type: 'null' }] }, holes: strings })) })),
+});
+
+/** Boards that differ only in name are listed once. */
+const MODULE_KINDS = [...new Set<ModuleDefinition>(Object.values(MODULES))].map((m) => ({ m, names: Object.entries(MODULES).flatMap(([name, d]) => (d === m ? [`"${name}"`] : [])).join(' or ') }));
+
+/** Where a controller's two rows of pins go when it is plugged in across the gap, on its side with its first pin at the lower left. */
+const plugged = MODULE_KINDS.filter(({ m }) => m.pins.length >= 14).map(({ names, m }) => {
+  const half = m.pins.length / 2;
+  const across = m.pins[half]!.x;
+  const low = across > 7 ? 'a' : 'c';
+  const high = 'fghij'[across - 3 - 'edcba'.indexOf(low)]!; // f is 3 holes from e
+  const run = (row: string, pins: ModuleDefinition['pins']) => `${row}1 to ${row}${half} are ${pins.map((p) => p.name).join(', ')}`;
+  return `  ${names}, ${half} columns: ${run(low, m.pins.slice(0, half))}; then ${run(high, m.pins.slice(half))}. ${m.note ?? ''}`;
 });
 
 const breadboard = ({ columns, rails }: { columns: number; rails: boolean }) => `The board is a ${columns}-column breadboard drawn with row j at the top and row a at the bottom.
@@ -32,7 +45,10 @@ ${rails ? `- Rails: "top+1".."top+${columns}" are one joined strip, likewise "to
 - One leg per hole. Two legs that should connect go in different holes of the same strip.
 - A button goes in holes f, e of one column, then f, e two columns right, e.g. ["f5","e5","f7","e7"].
 - Standing parts (LEDs, capacitors, TO-92) are drawn rising about 3 rows above their legs, so keep other holes out of that space where you can.
-- Controller boards stay off the board. Do not use the kinds module, underwire or trace.`;
+- module: a controller board plugged in across the gap; value is its exact name. Give every pin a hole, in this order. It may move along the board, but stays in these rows:
+${plugged.join('\n')}
+- A plugged-in controller covers the rows between its pins. Reach a pin through the free holes of its column, outside the board; where there are none, that pin can't be used.
+- Any other controller stays off the board. Do not use other modules, underwire or trace.`;
 
 /** What a board that is soldered on looks like, then how to work on one. */
 function solderBoard(board: Exclude<Board, { kind: 'breadboard' }>): string {
@@ -53,7 +69,7 @@ const SOLDERING = `- trace: bare wire and solder on the underside. holes are its
 - Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs, power-transistor 10 x 4.4mm, sot23-adapter 8 x 2.5mm, chip 6.4mm by 2.54mm per pin pair, connector 6mm deep and about 2.5mm longer each end than its pins.
 - A button takes a hole, the hole 3 rows below, then the same two holes 2 columns right.
 - module: value is its exact name; holes in the pin order given. Offsets are (columns right, rows DOWN) from the first pin, and the whole part may be turned in quarter turns but not mirrored:
-${Object.entries(MODULES as Record<string, ModuleDefinition>).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
+${MODULE_KINDS.map(({ names, m }) => `  ${names}, body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
 - Keep the layout compact, with short traces.`;
 
 /** System prompt for one board. The user prompt is yours: the project, and the parts to use. */
@@ -61,6 +77,7 @@ export const guidePrompt = (board: Board) => `You turn an electronics project in
 ${board.kind === 'breadboard' ? breadboard(BREADBOARDS[board.size ?? 'half']) : solderBoard(board)}
 Kinds, with their holes in this pin order:
 ${Object.entries(PARTS as Record<string, PartDefinition<Part>>).flatMap(([kind, { ask }]) => (ask ? [`- ${kind} ${ask}`] : [])).join('\n')}
+size, color and pins are null unless the kind says otherwise.
 Put a part on the board whenever one of these kinds can draw it.
 Everything that is not one of these stays off the board. List each such thing in devices with a short id, and its kind:
 ${Object.entries(DEVICES as Record<string, DeviceDefinition>).map(([kind, d]) => `- ${kind}: pads ${d.pads.map((p) => p.name).join(', ')}${d.about ? `. ${d.about}` : ''}`).join('\n')}

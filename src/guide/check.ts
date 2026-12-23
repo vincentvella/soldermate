@@ -1,5 +1,5 @@
 import { holesAlong, isSoldered, surface } from '../boards/index.js';
-import { findPad, padNames } from '../devices/index.js';
+import { deviceDefinition, findPad, padNames } from '../devices/index.js';
 import { overlap, type Box, type Point } from '../geometry.js';
 import { definition, describe, pinNames } from '../parts/index.js';
 import { arrange, leavesDown } from './arrange.js';
@@ -104,6 +104,10 @@ export function checkWiring(guide: Guide, nets: string[][]): string[] {
       if (!joins) nodes.add(pin);
       parent.set(root(pin), root(spot));
     });
+  }
+  for (const device of guide.devices ?? []) {
+    const [first, ...rest] = deviceDefinition(device).joined ?? [];
+    for (const pad of rest) parent.set(root(`@${device.id} ${pad}`), root(`@${device.id} ${first}`));
   }
   const problems: string[] = [];
   const claimed = new Map<string, string[]>();

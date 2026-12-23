@@ -4,7 +4,7 @@ import { distance, PITCH, type Box, type Point } from '../geometry.js';
 import type { Theme } from '../theme.js';
 
 /** One placed part in a model's reply. */
-export type Placed = { id: string; kind: string; value: string | null; size: string | null; color: string | null; holes: string[] };
+export type Placed = { id: string; kind: string; value: string | null; size: string | null; color: string | null; /** Only for a breakout. */ pins?: string[] | null; holes: string[] };
 export type DrawingProps<P> = { part: P; pins: Point[]; theme: Theme };
 
 /** Everything the library knows about one kind of part. To add a kind, write one of these and list it in `parts/index.ts`. */

@@ -14,3 +14,6 @@ export const xiaoEsp32c6: ModuleDefinition = {
   ),
   note: 'Its USB end is above D0 and 5V: face it off a board edge.',
 };
+
+/** The others in the family have the same 14 pins and size, from Seeed's own symbol library. Pads underneath are left out. */
+export const xiao = xiaoEsp32c6;

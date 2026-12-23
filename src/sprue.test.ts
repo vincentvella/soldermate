@@ -257,3 +257,61 @@ test('a device above the board is turned round, not mirrored', () => {
   expect(below.at(-1)!).toBeGreaterThan(below[0]!); // pin 1 is on the left with the header at the top
   expect(above.at(-1)!).toBeLessThan(above[0]!);
 });
+
+test('a breakout takes its pins from its own printed names', () => {
+  const board = { kind: 'perfboard', columns: 20, rows: 14 } as const;
+  const read = (over: object, b: Board = board) => readGuide({ title: 't', devices: [], nets: [], steps: [{ text: 's', add: [{ id: 'U1', kind: 'breakout', value: 'BME280', size: '15x12', color: null, pins: ['VCC', 'GND', 'SCL', 'SDA'], holes: ['c5', 'c6', 'c7', 'c8'], ...over }] }] }, b);
+  const { guide, problems } = read({});
+  expect(problems).toEqual([]);
+  const { part } = guide.steps[0]!.add![0]!;
+  expect(pinNames(part)).toEqual(['VCC', 'GND', 'SCL', 'SDA']);
+  expect(describe(part)).toContain('go by the printed names');
+  expect(stepSvg(guide, 0)).not.toMatch(/NaN|undefined/);
+  for (const over of [{ pins: null }, { pins: ['VCC'] }, { size: 'big' }, { size: '3x12' }, { size: '15x900' }]) expect(read(over).problems[0]).toContain('U1');
+  // It reaches up from pins that run left to right, and down from pins that run right to left.
+  const beside = (row: string, holes: string[]) => checkGuide(perf([{ part, holes }, { part: resistor, holes: [`${row}4`, `${row}9`] }])).join();
+  expect(beside('i', ['g5', 'g6', 'g7', 'g8'])).toContain('BME280');
+  expect(beside('e', ['g5', 'g6', 'g7', 'g8'])).toBe('');
+  expect(beside('e', ['g8', 'g7', 'g6', 'g5'])).toContain('BME280');
+});
+
+test('controllers plug in across the gap where the prompt says', () => {
+  const lines = [...guidePrompt({ kind: 'breadboard' }).matchAll(/^  "([^"]+)".*?: ([a-j])1 to [a-j](\d+) are .*?; then ([a-j])1 to/gm)];
+  expect(lines.map((l) => l[1])).toEqual(['XIAO ESP32C6', 'Raspberry Pi Pico', 'Arduino Nano', 'ESP32 DevKitC', 'Pro Micro', 'nice!nano']);
+  for (const [, name, low, count, high] of lines) {
+    const holes = [low!, high!].flatMap((row) => Array.from({ length: Number(count) }, (_, i) => `${row}${i + 1}`));
+    expect(checkGuide(build({ part: { kind: 'module', name: name as ModuleName }, holes }))).toEqual([]);
+  }
+});
+
+test('small basics fit and draw, standing or seen from above', () => {
+  const row = ['a5', 'a6', 'a7', 'a8'];
+  const cases: [Part, string[], string[]][] = [
+    [{ kind: 'photoresistor' }, ['a5', 'a7'], ['a5', 'a9']],
+    [{ kind: 'thermistor', value: '10k' }, ['a5', 'a7'], ['a5', 'a9']],
+    [{ kind: 'polyfuse', value: '500mA' }, ['a5', 'a7'], ['a5', 'a9']],
+    [{ kind: 'rgb-led', common: 'cathode' }, row, ['a5', 'a6', 'a7', 'a9']],
+    [{ kind: 'buzzer', type: 'active' }, ['c5', 'c8'], ['c5', 'c7']],
+    [{ kind: 'slide-switch' }, row.slice(0, 3), ['a5', 'a7', 'a9']],
+    [{ kind: 'trimmer', value: '10k' }, row.slice(0, 3), ['a5', 'a7', 'a9']],
+  ];
+  for (const [part, good, bad] of cases) {
+    for (const make of [build, (...add: Parameters<typeof build>) => perf(add)]) {
+      expect(checkGuide(make({ part, holes: good }))).toEqual([]);
+      expect(checkGuide(make({ part, holes: bad })).join()).toContain('needs');
+      expect(stepSvg(make({ part, holes: good }), 0)).not.toMatch(/NaN|undefined/);
+    }
+  }
+  // A socket is wider than the chip in it.
+  const chip = (socket: boolean) => checkGuide(perf([{ part: { kind: 'chip', name: 'NE555', pins: 8, ...(socket && { socket }) }, holes: ['e5', 'e6', 'e7', 'e8', 'h8', 'h7', 'h6', 'h5'] }, { part: { kind: 'trimmer', value: '10k' }, holes: ['i5', 'i6', 'i7'] }])).join();
+  expect(chip(false)).toBe('');
+  expect(chip(true)).toContain('in a socket');
+});
+
+test('a converter joins its own IN- and OUT-', () => {
+  const wire = (...holes: string[]) => ({ part: { kind: 'wire', color: 'black' } as Part, holes });
+  const guide: Guide = { ...perf([wire('a3', '@Boost IN-'), wire('a9', '@Boost OUT-'), wire('a12', '@Boost IN+')]), devices: [{ id: 'Boost', kind: 'voltage-converter' }] };
+  expect(checkGuide(guide)).toEqual([]);
+  expect(checkWiring(guide, [['@Boost IN-', '@Boost OUT-'], ['@Boost IN+']])).toEqual([]);
+  expect(checkWiring(guide, [['@Boost IN-'], ['@Boost OUT-'], ['@Boost IN+']])[0]).toContain('should be separate');
+});
