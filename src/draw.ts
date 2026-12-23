@@ -103,6 +103,11 @@ const around = (x: number, y: number, w: number, h = w): Box => ({ x: x - w / 2,
 /** A circle, near enough, as three boxes. */
 const disc = (x: number, y: number, d: number) => [around(x, y, d, d * 0.38), around(x, y, d * 0.71), around(x, y, d * 0.38, d)];
 const middle = (pins: Point[]): Point => ({ x: pins.reduce((sum, p) => sum + p.x, 0) / pins.length, y: pins.reduce((sum, p) => sum + p.y, 0) / pins.length });
+/** Halfway between the outermost pins: a module can have more pins on one side than the other. */
+const centre = (pins: Point[]): Point => {
+  const [xs, ys] = [pins.map((p) => p.x), pins.map((p) => p.y)];
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+};
 const canWidth = (part: Extract<Part, { kind: 'electrolytic' }>) => part.diameter ?? 5;
 
 /** The room a part's body takes on the board, seen from above. `raised` bodies leave the holes under them usable. */
@@ -125,6 +130,7 @@ export function footprint(part: Part, pins: Point[]): { boxes: Box[]; raised: bo
     case 'module': {
       const { size, pins: offsets } = MODULES[part.name];
       const turn = fitModule(offsets, pins)?.turn ?? 0;
+      const { x, y } = centre(pins);
       return { boxes: [turn % 2 ? around(x, y, size[1], size[0]) : around(x, y, size[0], size[1])], raised: false };
     }
   }
@@ -227,7 +233,7 @@ export function drawPart(part: Part, pins: Point[], theme: Theme, view: 'front' 
     case 'module': {
       const { pins: offsets, fill, art } = MODULES[part.name];
       const box = footprint(part, pins).boxes[0]!;
-      const { x, y } = middle(pins);
+      const { x, y } = centre(pins);
       const { turn, mirrored } = fitModule(offsets, pins) ?? { turn: 0, mirrored: false };
       return (
         `<rect x="${n(box.x)}" y="${n(box.y)}" width="${n(box.w)}" height="${n(box.h)}" rx="1" fill="${fill}" ${edge}/>` +
