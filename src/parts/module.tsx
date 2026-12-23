@@ -25,11 +25,11 @@ const footprint: PartDefinition<Module>['footprint'] = (part, pins) => {
 function Drawing({ part, pins, theme }: DrawingProps<Module>) {
   const { pins: offsets, fill, offset, Art }: ModuleDefinition = MODULES[part.name];
   const box = footprint(part, pins).boxes[0]!;
-  const { x, y } = centre(pins);
   const { turn, mirrored } = fitModule(offsets, pins) ?? { turn: 0, mirrored: false };
   const body = bodyMiddle(pins, turn, offset);
-  // Names sit just inside their pin, along whichever axis the pin rows face.
-  const inward = turn % 2 === 0 ? { x: 2.1, y: 0 } : { x: 0, y: 1.6 };
+  // Names sit just inside their pin: beside it when the pins are in columns, above or below when they are in one row.
+  const oneRow = offsets.every((p) => p.y === offsets[0]!.y);
+  const inward = (turn % 2 === 0) !== oneRow ? { x: 2.1, y: 0 } : { x: 0, y: 1.6 };
   return (
     <>
       <Rect x={n(box.x)} y={n(box.y)} width={box.w} height={box.h} rx={1} fill={fill} {...edge(theme)} />
@@ -37,7 +37,7 @@ function Drawing({ part, pins, theme }: DrawingProps<Module>) {
       {pins.map((p, i) => (
         <G key={i}>
           <Pad at={p} r={0.7} />
-          <Label x={p.x + Math.sign(x - p.x) * inward.x} y={p.y + Math.sign(y - p.y) * inward.y} size={1.2} width={2.3} fill="#ffffff">{offsets[i]!.name}</Label>
+          <Label x={p.x + Math.sign(body.x - p.x) * inward.x} y={p.y + Math.sign(body.y - p.y) * inward.y} size={1.2} width={2.3} fill="#ffffff">{offsets[i]!.name}</Label>
         </G>
       ))}
     </>

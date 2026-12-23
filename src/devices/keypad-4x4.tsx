@@ -8,7 +8,7 @@ const KEYS = [...'123A456B789C*0#D'].map((key, i) => ({ key, x: 4 + (i % 4) * 10
 export const keypad4x4: DeviceDefinition = {
   pads: row(['R1', 'R2', 'R3', 'R4', 'C1', 'C2', 'C3', 'C4'], 13.1, 2.54, 2),
   size: [44, 62],
-  names: 6,
+  names: 3,
   sideways: true,
   ink: '#ffffff',
   about: 'A 16-key membrane keypad: 4 rows, 4 columns. The order differs between makes, so tell the builder to check with a meter.',

@@ -12,7 +12,7 @@ export const arduinoUno: DeviceDefinition = {
     ...row(['A0', 'A1', 'A2', 'A3', 'A4', 'A5'], 50.8, 2.54, 50.8),
   ],
   size: [68.6, 53.3],
-  names: 3.6,
+  names: 4.2,
   sideways: true,
   ink: '#ffffff',
   about: 'Give every ground wire the one GND pad, or run one wire to a ground rail or trace.',

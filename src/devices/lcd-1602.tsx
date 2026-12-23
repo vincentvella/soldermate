@@ -8,7 +8,7 @@ const CELLS = Array.from({ length: 32 }, (_, i) => ({ x: 11.5 + (i % 16) * 3.65,
 export const lcd1602: DeviceDefinition = {
   pads: row(['VSS', 'VDD', 'V0', 'RS', 'RW', 'E', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'A', 'K'], 8, 2.54, 2.2),
   size: [80, 36],
-  names: 6.2,
+  names: 3.4,
   sideways: true,
   ink: '#ffffff',
   about: 'A 16x2 character LCD. VSS is ground, VDD 5V, V0 contrast, A and K the backlight.',
