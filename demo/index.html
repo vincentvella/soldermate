@@ -14,33 +14,14 @@
       button:disabled { opacity: 0.4; }
       .schemes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
       .tray { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
-      #step svg { width: 100%; height: auto; max-height: 80vh; display: block; }
-      #text { min-height: 4.5em; max-width: 65ch; }
-      #need { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 28px; }
-      #need li { display: flex; gap: 10px; align-items: center; color: var(--quiet); }
+      .step svg { width: 100%; height: auto; max-height: 80vh; display: block; }
+      .text { min-height: 4.5em; max-width: 65ch; }
+      .need { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 28px; }
+      .need li { display: flex; gap: 10px; align-items: center; color: var(--quiet); }
     </style>
   </head>
   <body>
-    <header>
-      <h1>sprue</h1>
-      <label>Theme <select id="theme"><option value="light dark">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    </header>
-    <h2>Parts</h2>
-    <p><label>Resistor value <input id="value" value="4k7" size="8" /></label> <output id="bands" for="value"></output></p>
-    <div class="schemes">
-      <div class="tray" style="color-scheme: light"></div>
-      <div class="tray" style="color-scheme: dark"></div>
-    </div>
-    <h2 id="title"></h2>
-    <p><label>Guide <select id="guide"></select></label></p>
-    <ul id="need"></ul>
-    <div id="step"></div>
-    <div class="bar">
-      <button id="back">Back</button>
-      <strong id="count"></strong>
-      <button id="next">Next</button>
-    </div>
-    <p id="text" aria-live="polite"></p>
-    <script type="module" src="./main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
   </body>
 </html>

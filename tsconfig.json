@@ -7,8 +7,18 @@
     "declaration": true,
     "types": [],
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "jsx": "react-jsx",
+    "paths": {
+      "#svg": [
+        "./src/svg.ts"
+      ]
+    }
   },
-  "include": ["src"],
-  "exclude": ["src/*.test.ts"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ]
 }

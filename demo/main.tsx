@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { describe, GuideStep, Part, partsList, resistorBands, type Guide, type PartData } from '../src/index';
+import { afterglow } from './afterglow';
+import { lamp } from './lamp';
+
+const GUIDES = [lamp, afterglow];
+
+const tray = (value: string): PartData[] => [
+  { kind: 'resistor', value, tolerance: 5 },
+  { kind: 'resistor', value, tolerance: 1 },
+  { kind: 'diode', name: '1N4001' },
+  { kind: 'diode', name: '1N4148' },
+  { kind: 'wire', color: 'black' },
+  { kind: 'ceramic', value: '100nF' },
+  { kind: 'electrolytic', value: '100µF 16V' },
+  { kind: 'led', color: 'red' },
+  { kind: 'led', color: 'white' },
+  { kind: 'transistor', name: '2N3904' },
+];
+
+function Parts() {
+  const [value, setValue] = useState('4k7');
+  return (
+    <section>
+      <h2>Parts</h2>
+      <p>
+        <label>Resistor value <input value={value} size={8} onChange={(e) => setValue(e.target.value)} /></label>{' '}
+        <output>{resistorBands(value, { tolerance: 5 })?.join(', ') ?? 'No colour code for that value'}</output>
+      </p>
+      <div className="schemes">
+        {['light', 'dark'].map((colorScheme) => (
+          <div key={colorScheme} className="tray" style={{ colorScheme }}>
+            {tray(value).map((part, i) => <Part key={i} {...part} />)}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function GuideView({ guide }: { guide: Guide }) {
+  const [step, setStep] = useState(0);
+  return (
+    <>
+      <ul className="need">
+        {partsList(guide).map(({ part, quantity }) => (
+          <li key={describe(part)}><Part {...part} scale={4} />{quantity} × {describe(part)}</li>
+        ))}
+      </ul>
+      <div className="step"><GuideStep guide={guide} step={step} /></div>
+      <div className="bar">
+        <button disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+        <strong>Step {step + 1} of {guide.steps.length}</strong>
+        <button disabled={step === guide.steps.length - 1} onClick={() => setStep(step + 1)}>Next</button>
+      </div>
+      <p className="text" aria-live="polite">{guide.steps[step]!.text}</p>
+    </>
+  );
+}
+
+function App() {
+  const [scheme, setScheme] = useState('light dark');
+  const [chosen, setChosen] = useState(0);
+  const guide = GUIDES[chosen]!;
+  useEffect(() => void (document.documentElement.style.colorScheme = scheme), [scheme]);
+  return (
+    <>
+      <header>
+        <h1>sprue</h1>
+        <label>Theme{' '}
+          <select value={scheme} onChange={(e) => setScheme(e.target.value)}>
+            <option value="light dark">System</option><option value="light">Light</option><option value="dark">Dark</option>
+          </select>
+        </label>
+      </header>
+      <Parts />
+      <h2>{guide.title}</h2>
+      <p>
+        <label>Guide{' '}
+          <select value={chosen} onChange={(e) => setChosen(Number(e.target.value))}>
+            {GUIDES.map((g, i) => <option key={g.title} value={i}>{g.title}</option>)}
+          </select>
+        </label>
+      </p>
+      <GuideView key={chosen} guide={guide} />
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

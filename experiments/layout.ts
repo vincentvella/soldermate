@@ -1,6 +1,7 @@
 // Can a model lay out a board? bun experiments/layout.ts <cases.json> <out dir>
 // cases.json: [{ slug, idea, parts, board? }]. Each reply is checked, and its problems sent back, up to three times.
-import { GUIDE_SCHEMA, guidePrompt, readGuide, stepSvg, themes, type Board } from '../src/index';
+import { GUIDE_SCHEMA, guidePrompt, readGuide, themes, type Board } from '../src/index';
+import { stepSvg } from '../src/static';
 
 async function ask(prompt: string, board: Board): Promise<unknown> {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE')));

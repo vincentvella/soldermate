@@ -1,21 +1,24 @@
 # sprue
 
-Draw electronic parts and build guides as SVG, like a model kit: loose parts, then numbered steps. In light and dark.
+React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark.
 
-```ts
-import { partSvg, stepSvg, checkGuide } from 'sprue';
+```tsx
+import { GuideStep, Part } from 'sprue';
 
-partSvg({ kind: 'resistor', value: '4k7', tolerance: 5 }); // yellow, violet, red, gold
-partSvg({ kind: 'ceramic', value: '100nF' }); // marked 104
+<Part kind="resistor" value="4k7" tolerance={5} /> // yellow, violet, red, gold
+<Part kind="ceramic" value="100nF" /> // marked 104
+<GuideStep guide={guide} step={0} />
 ```
 
-Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92), `button`, `wire`, and `module` for ready-made boards (`XIAO ESP32C6` and `EC11 encoder` so far; see `src/modules.ts`). Everything returns an SVG string and there are no dependencies.
+Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92), `button`, `wire`, `trace`, and `module` for ready-made boards (see `MODULES`). The components have no state or hooks, so they work in server components too.
+
+For a file, a server or a test, `sprue/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
 ## Guides
 
 A guide is plain data: each step says what to add and which holes it goes in.
 
-```ts
+```tsx
 const guide = {
   title: 'Light an LED',
   steps: [
@@ -24,8 +27,9 @@ const guide = {
   ],
 };
 
+import { checkGuide } from 'sprue';
+
 checkGuide(guide); // [] or sentences: missing holes, holes used twice, parts shorted by the board
-stepSvg(guide, 0);
 ```
 
 A wire can leave the board for something that isn't on it: `holes: ['a5', '@Uno D9']`.
@@ -84,11 +88,23 @@ const { guide, problems } = readGuide(reply, board);
 
 The default, `themes.auto`, follows the page's CSS `color-scheme`. Parts keep their real colours; leads, outlines and the board change.
 
-In React Native there is no CSS, so choose a theme and use `react-native-svg`:
+In React Native there is no CSS, so choose a theme. Drawing there goes through `react-native-svg`, which your app must have:
 
 ```tsx
-<SvgXml xml={partSvg(part, { theme: scheme === 'dark' ? themes.dark : themes.light })} />
+<Part kind="led" color="red" theme={scheme === 'dark' ? themes.dark : themes.light} />
 ```
+
+## Add a component
+
+Each kind is one file that holds everything about it: pins, size, which holes it fits, how a model should ask for it, and its drawing as JSX.
+
+| To add | Write | Then list it in |
+| --- | --- | --- |
+| a part that goes in holes | a `PartDefinition` in `src/parts/` | `src/parts/index.ts` |
+| a ready-made board with fixed pins | a `ModuleDefinition` in `src/modules/` | `src/modules/index.ts` |
+| something wired from off the board | a `DeviceDefinition` in `src/devices/` | `src/devices/index.tsx` |
+
+Types, checks, the parts list and the model's instructions all read from those lists. Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native. All sizes are in millimetres.
 
 ## Develop
 

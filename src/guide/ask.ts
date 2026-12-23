@@ -1,13 +1,15 @@
-import type { Board } from './board.js';
-import { DEVICES, type Device, type DeviceKind } from './devices.js';
-import type { Part } from './draw.js';
-import { checkGuide, checkWiring, type Guide } from './guide.js';
-import { MODULES, type ModuleName } from './modules.js';
+import type { Board } from '../boards/index.js';
+import { DEVICES, type Device, type DeviceKind } from '../devices/index.js';
+import { MODULES } from '../modules/index.js';
+import { oneOf, type PartDefinition, type Placed } from '../parts/define.js';
+import { PARTS, type Part } from '../parts/index.js';
+import { checkGuide, checkWiring } from './check.js';
+import type { Guide } from './model.js';
 
 // Everything needed to have a language model write a guide: a JSON schema for its reply, a system prompt that explains the
 // board and parts, and a reader that turns the reply into a guide and lists what is wrong with it.
 
-const KINDS = ['resistor', 'ceramic', 'electrolytic', 'led', 'diode', 'transistor', 'button', 'wire', 'module', 'underwire', 'trace'];
+const KINDS = [...Object.keys(PARTS), 'underwire'];
 const nullable = { anyOf: [{ type: 'string' }, { type: 'null' }] };
 const object = (properties: object) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const list = (items: object) => ({ type: 'array', items });
@@ -36,19 +38,14 @@ const perfboard = (columns: number, rows: number) => `The board is a perfboard w
 - Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs.
 - A button takes a hole, the hole 3 rows below, then the same two holes 2 columns right.
 - module: value is its exact name; holes in the pin order given. Offsets are (columns right, rows DOWN) from the first pin, and the whole part may be turned in quarter turns but not mirrored:
-${Object.entries(MODULES).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}`).join('\n')}
-  The XIAO's USB end is above D0 and 5V: face it off a board edge. The EC11's 2 side lugs fit no holes, so tell the builder to snip or bend them flat, and that its switch pins need easing 0.7mm outward.
+${Object.entries(MODULES).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
 - Keep the layout compact, with short traces. Leave a free hole at each corner for mounting screws.`;
 
 /** System prompt for one board. The user prompt is yours: the project, and the parts to use. */
 export const guidePrompt = (board: Board) => `You turn an electronics project into a step-by-step guide for a beginner who is ${board.kind === 'breadboard' ? 'building it on a breadboard' : 'soldering it on perfboard'}.
 ${board.kind === 'breadboard' ? BREADBOARD : perfboard(board.columns, board.rows)}
 Kinds, with their holes in this pin order:
-- resistor (pins 1, 2): ends 3 to 12 holes apart. value like "220Ω", or "220Ω metal film" when it is one.
-- ceramic (1, 2), electrolytic (+, -), led (A anode, K cathode), diode (A, K): legs 1 to 3 holes apart. value for capacitors, and size like "10x16" (can mm) for electrolytics; color for LEDs (red, green, blue, yellow, white).
-- transistor (1, 2, 3): any TO-92 part, including sensors, in three neighbouring holes of one row, pin 1 first; left to right the flat side faces the viewer. value is its name.
-- button (pins 1, 1, 2, 2): pressing joins pin 1 to pin 2.
-- wire (color red, black, blue, green, yellow, orange, white): two holes, or one hole and an off-board label.
+${Object.entries(PARTS as Record<string, PartDefinition<Part>>).flatMap(([kind, { ask }]) => (ask ? [`- ${kind} ${ask}`] : [])).join('\n')}
 Everything that is not one of these stays off the board. List each such thing in devices with a short id, and its kind:
 ${Object.entries(DEVICES).map(([kind, d]) => `- ${kind}: pads ${d.pads.map((p) => p.name).join(', ')}`).join('\n')}
 - other: anything else; give its name and the pads you use. (name and pads are null for the kinds above.)
@@ -58,32 +55,10 @@ nets: the circuit you intend, decided before you place anything. Each net lists 
 steps: 3 to 9 steps, each adding a few related parts, with short instructions that name what to find and which way round it goes. The last step says how to check, power and test it.
 Use only the parts given. If the project assumes something they don't own, say so in the step. Plain language, no markdown.`;
 
-type Placed = { id: string; kind: string; value: string | null; size: string | null; color: string | null; holes: string[] };
-
-const oneOf = <T extends string>(value: string | null, allowed: readonly T[], what: string): T => {
-  if (!allowed.includes(value as T)) throw new Error(`${what} must be one of ${allowed.join(', ')}, not ${value}`);
-  return value as T;
-};
-const LED_COLORS = ['red', 'green', 'blue', 'yellow', 'white'] as const;
-const WIRE_COLORS = ['red', 'black', 'blue', 'green', 'yellow', 'orange', 'white'] as const;
-
-function toPart(p: Placed): Part {
-  const value = p.value ?? '';
-  switch (p.kind) {
-    case 'resistor': return { kind: p.kind, value, ...(/metal.?film|1\s*%/i.test(value) ? { digits: 3 as const } : {}) };
-    case 'ceramic': return { kind: p.kind, value };
-    case 'electrolytic': {
-      const [diameter, height] = (p.size?.match(/[\d.]+/g) ?? []).map(Number);
-      return { kind: p.kind, value, ...(diameter && height ? { diameter, height } : {}) };
-    }
-    case 'diode': case 'transistor': return { kind: p.kind, name: value };
-    case 'led': return { kind: p.kind, color: oneOf(p.color, LED_COLORS, `${p.id}'s color`) };
-    case 'button': case 'trace': return { kind: p.kind };
-    case 'module': return { kind: p.kind, name: oneOf(value, Object.keys(MODULES) as ModuleName[], `${p.id}'s module`) };
-    case 'wire': return { kind: p.kind, color: oneOf(p.color, WIRE_COLORS, `${p.id}'s color`) };
-    case 'underwire': return { kind: 'wire', color: oneOf(p.color, WIRE_COLORS, `${p.id}'s color`), under: true };
-    default: throw new Error(`${p.id} is an unknown kind, ${p.kind}`);
-  }
+function readPart(placed: Placed): Part {
+  const kind = placed.kind === 'underwire' ? 'wire' : placed.kind;
+  if (!Object.hasOwn(PARTS, kind)) throw new Error(`${placed.id} is an unknown kind, ${placed.kind}`);
+  return PARTS[kind as keyof typeof PARTS].read(placed);
 }
 
 /**
@@ -96,7 +71,7 @@ export function readGuide(reply: unknown, board: Board): { guide: Guide; problem
   const devices = r.devices.map((d): Device => (d.kind === 'other' ? { id: d.id, kind: 'other', name: d.name ?? d.id, pads: d.pads ?? [] } : { id: d.id, kind: oneOf(d.kind, Object.keys(DEVICES) as DeviceKind[], `${d.id}'s kind`) }));
   const guide: Guide = { title: r.title, board, devices, steps: [] };
   try {
-    guide.steps = r.steps.map((s) => ({ text: s.text, add: s.add.map((p) => ({ id: p.id, part: toPart(p), holes: p.holes })) }));
+    guide.steps = r.steps.map((s) => ({ text: s.text, add: s.add.map((p) => ({ id: p.id, part: readPart(p), holes: p.holes })) }));
   } catch (e) {
     return { guide, problems: [e instanceof Error ? e.message : String(e)] };
   }

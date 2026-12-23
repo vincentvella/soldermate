@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../demo/afterglow';
 import { lamp } from '../demo/lamp';
-import { footprint } from './draw';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, partsList, partSvg, resistorBands, stepSvg, themes, type Guide, type Part } from './index';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, PARTS, partsList, resistorBands, themes, type Guide, type PartData as Part } from './index';
+import { partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
 
@@ -133,7 +133,7 @@ test('perfboard: checkGuide knows what fits', () => {
 
 test('a module with uneven pin rows is centred between them', () => {
   const at = [[0, 0], [0, 1], [0, 2], [6, 2], [6, 0]].map(([x, y]) => ({ x: x! * 2.54, y: y! * 2.54 }));
-  const { x, w } = footprint({ kind: 'module', name: 'EC11 encoder' }, at).boxes[0]!;
+  const { x, w } = PARTS.module.footprint({ kind: 'module', name: 'EC11 encoder' }, at).boxes[0]!;
   expect(x + w / 2).toBeCloseTo(3 * 2.54);
 });
 

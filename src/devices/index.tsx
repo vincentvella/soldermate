@@ -1,0 +1,47 @@
+import { Rect } from '#svg';
+import { batteryHolder } from './battery-holder.js';
+import { rim, type DeviceDefinition } from './define.js';
+import { ledRing } from './led-ring.js';
+import { panelButton } from './panel-button.js';
+import { servo } from './servo.js';
+import { toggleSwitch } from './toggle-switch.js';
+
+/** Every device, by the kind a guide uses for it. */
+export const DEVICES = {
+  'led-ring': ledRing,
+  servo,
+  'toggle-switch': toggleSwitch,
+  'panel-button': panelButton,
+  'battery-holder': batteryHolder,
+} satisfies Record<string, DeviceDefinition>;
+export type DeviceKind = keyof typeof DEVICES;
+
+/** A wire reaches a device with "@", its id and a pad: "@Ring DI". */
+export type Device =
+  | { id: string; kind: DeviceKind }
+  /** Anything else, as a plain box with these pads. */
+  | { id: string; kind: 'other'; name: string; pads: string[] };
+
+function plainBox(pads: string[]): DeviceDefinition {
+  const width = Math.max(pads.length * 7 + 4, 18);
+  const first = (width - (pads.length - 1) * 7) / 2;
+  return {
+    pads: pads.map((name, i) => ({ name, x: first + i * 7, y: 2 })),
+    size: [width, 14],
+    names: 5.4,
+    ink: '#ffffff',
+    Art: () => <Rect width={width} height={14} rx={1} fill="#3a3d42" {...rim} />,
+  };
+}
+
+export const deviceDefinition = (device: Device): DeviceDefinition => (device.kind === 'other' ? plainBox(device.pads) : DEVICES[device.kind]);
+export const padNames = (device: Device) => deviceDefinition(device).pads.map((p) => p.name);
+
+/** The device and pad an off-board label names; `pad` is null when the device has no such pad. */
+export function findPad(devices: Device[], name: string): { device: Device; pad: string | null } | null {
+  // The longest id wins, so "Ring B" is not taken for a pad of "Ring".
+  const device = devices.filter((d) => name.startsWith(`@${d.id} `)).sort((a, b) => b.id.length - a.id.length)[0];
+  if (!device) return null;
+  const pad = name.slice(device.id.length + 2);
+  return { device, pad: padNames(device).includes(pad) ? pad : null };
+}
