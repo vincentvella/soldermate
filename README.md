@@ -70,6 +70,16 @@ devices: [{ id: 'Ring', kind: 'led-ring' }, { id: 'Pump', kind: 'other', name: '
 
 Kinds: `led-ring`, `servo`, `toggle-switch`, `panel-button`, `battery-holder` and `other`; `padNames(device)` lists the pads. A wire can also join two devices. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
 
+## Having a model write the guide
+
+Send `guidePrompt(board)` as the system prompt and `GUIDE_SCHEMA` as the reply's JSON schema, with the project and parts as your message. Then:
+
+```ts
+const { guide, problems } = readGuide(reply, board);
+```
+
+`problems` covers both checks, using the circuit the model said it meant. If there are any, send them back and ask again; `experiments/layout.ts` does this with Claude Code.
+
 ## Themes
 
 The default, `themes.auto`, follows the page's CSS `color-scheme`. Parts keep their real colours; leads, outlines and the board change.

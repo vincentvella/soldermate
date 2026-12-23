@@ -7,7 +7,7 @@ const TOLERANCE: Record<number, BandColor> = { 0.1: 'violet', 0.25: 'blue', 0.5:
 
 /** "4.7kΩ", "10K ohm", "4k7", "220R" in ohms; null when it isn't a plain resistance. */
 function parseOhms(value: string) {
-  const v = value.replace(/±?\s*\d+(\.\d+)?\s*%/, '').replace(/ohms?|[ΩΩω]/gi, '').trim();
+  const v = value.replace(/±?\s*\d+(\.\d+)?\s*%|metal.?film/gi, '').replace(/ohms?|[ΩΩω]/gi, '').trim();
   const m = v.match(/^(\d+)(?:\.(\d+))?\s*([kKMR]?)(\d*)$/);
   if (!m || (m[4] && (m[2] || !m[3]))) return null;
   const scale = { k: 1e3, K: 1e3, M: 1e6 }[m[3]!] ?? 1;

@@ -1,6 +1,6 @@
 {
   "name": "sprue",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
   "type": "module",

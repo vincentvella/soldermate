@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { afterglow } from '../demo/afterglow';
 import { lamp } from '../demo/lamp';
 import { footprint } from './draw';
-import { ceramicCode, checkGuide, checkWiring, describe, partsList, partSvg, resistorBands, stepSvg, themes, type Guide, type Part } from './index';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, partsList, partSvg, resistorBands, stepSvg, themes, type Guide, type Part } from './index';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
 
@@ -150,4 +150,17 @@ test('wires run to pads on devices', () => {
   expect(checkGuide(guide([ring], wire('@Ring DO', '@Uno D9'))).join()).toContain('unless both are pads');
   // Labels for things that aren't listed still work.
   expect(stepSvg(guide([ring], wire('a3', '@Ring DI'), wire('a9', '@Uno D9')), 0)).toContain('>Uno D9<');
+});
+
+test('readGuide turns a model reply into a guide, or says what is wrong', () => {
+  const board = { kind: 'breadboard' } as const;
+  const r1 = { id: 'R1', kind: 'resistor', value: '1k metal film', size: null, color: null, holes: ['a1', 'a5'] };
+  const reply = (add: object[], nets: string[][] = []) => ({ title: 't', devices: [], nets, steps: [{ text: 's', add }] });
+  const good = readGuide(reply([r1]), board);
+  expect(good.problems).toEqual([]);
+  expect(describe(good.guide.steps[0]!.add![0]!.part)).toContain('brown, black, black, brown');
+  expect(readGuide(reply([r1], [['R1.1', 'R1.2']]), board).problems[0]).toContain('should connect');
+  expect(readGuide(reply([{ ...r1, kind: 'led', color: 'pink' }]), board).problems[0]).toContain('color must be one of');
+  expect(() => readGuide({ nope: 1 }, board)).toThrow('not a guide');
+  for (const b of [board, { kind: 'perfboard', columns: 20, rows: 14 } as const]) expect(guidePrompt(b)).not.toMatch(/undefined|\[object/);
 });
