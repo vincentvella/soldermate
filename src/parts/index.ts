@@ -1,17 +1,21 @@
 import type { PartDefinition } from './define.js';
 import { button } from './button.js';
 import { ceramic } from './ceramic.js';
+import { chip } from './chip.js';
+import { connector } from './connector.js';
 import { diode } from './diode.js';
 import { electrolytic } from './electrolytic.js';
 import { led } from './led.js';
 import { module } from './module.js';
+import { powerTransistor } from './power-transistor.js';
 import { resistor } from './resistor.js';
+import { sot23Adapter } from './sot23-adapter.js';
 import { trace } from './trace.js';
 import { transistor } from './transistor.js';
 import { wire } from './wire.js';
 
 /** Every kind of part. Each key is the `kind` its definition draws. */
-export const PARTS = { resistor, ceramic, electrolytic, led, diode, transistor, button, wire, module, trace };
+export const PARTS = { resistor, ceramic, electrolytic, led, diode, transistor, 'power-transistor': powerTransistor, 'sot23-adapter': sot23Adapter, chip, connector, button, wire, module, trace };
 export type PartKind = keyof typeof PARTS;
 
 type PartOf<D> = D extends PartDefinition<infer P> ? P : never;

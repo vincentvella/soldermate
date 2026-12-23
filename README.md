@@ -10,7 +10,7 @@ import { GuideStep, Part } from 'sprue';
 <GuideStep guide={guide} step={0} />
 ```
 
-Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92), `button`, `wire`, `trace`, and `module` for ready-made boards (see `MODULES`). The components have no state or hooks, so they work in server components too.
+Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `led`, `transistor` (TO-92), `power-transistor` (TO-220), `sot23-adapter`, `chip` (DIP), `connector` (pin header, screw terminal or JST XH), `button`, `wire`, `trace`, and `module` for ready-made boards (see `MODULES`). The components have no state or hooks, so they work in server components too.
 
 For a file, a server or a test, `sprue/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
@@ -72,7 +72,7 @@ devices: [{ id: 'Ring', kind: 'led-ring' }, { id: 'Pump', kind: 'other', name: '
 { part: { kind: 'wire', color: 'yellow' }, holes: ['a8', '@Ring DI'] },
 ```
 
-Kinds: `led-ring`, `servo`, `toggle-switch`, `panel-button`, `battery-holder` and `other`; `padNames(device)` lists the pads. A wire can also join two devices. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
+The kinds are in `DEVICES` (rings, strips, servos, switches, batteries, an Arduino Uno and more), plus `other` for a plain box. `<Device device={…} />` draws one alone, and `padNames(device)` lists the pads. A wire can also join two devices. To screw or plug a wire onto a `connector`, give it the same hole as the pin. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
 
 ## Having a model write the guide
 

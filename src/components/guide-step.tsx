@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 
 import { Circle, G, Text } from '#svg';
 import { surface, type Surface } from '../boards/index.js';
-import { deviceDefinition, findPad } from '../devices/index.js';
+import { findPad } from '../devices/index.js';
 import { n, type Point } from '../geometry.js';
-import { arrange, beside, depth, leavesDown, wirePath, type Arrangement, type Spot } from '../guide/arrange.js';
+import { arrange, beside, depth, leavesDown, wirePath, type Arrangement } from '../guide/arrange.js';
 import { isOffBoard, isUnder, placements, type Guide, type Placement } from '../guide/model.js';
 import { definition, describe, pinNames } from '../parts/index.js';
-import { Cable, Label, Pad } from '../shapes.js';
+import { Cable } from '../shapes.js';
 import { themes, type Theme } from '../theme.js';
+import { DeviceBody } from './device.js';
 import { Drawing, type DrawingOptions } from './drawing.js';
 
 /** What every placement in one drawing shares. */
@@ -63,24 +64,6 @@ function Dots({ list, scene, children }: { list: Placement[]; scene: Scene; chil
   return list.flatMap((p) => pinsOf(p, scene)).map((p, i) => <G key={i}>{children({ cx: n(p.x), cy: n(p.y) })}</G>);
 }
 
-function DeviceBeside({ spot, board, theme, opacity }: { spot: Spot; board: Surface; theme: Theme; opacity?: number }) {
-  const { device, down } = spot;
-  const { pads, size, names, ink = theme.text, Art } = deviceDefinition(device);
-  const origin = beside(board, spot, { x: 0, y: 0 });
-  return (
-    <G opacity={opacity}>
-      <G transform={`translate(${n(origin.x)} ${n(origin.y)})${down ? '' : ' scale(1 -1)'}`}><Art /></G>
-      {pads.map((pad) => (
-        <G key={pad.name}>
-          <Pad at={beside(board, spot, pad)} r={1.1} />
-          <Label {...beside(board, spot, { x: pad.x, y: names })} size={2} width={5.6} fill={ink}>{pad.name}</Label>
-        </G>
-      ))}
-      <Label {...beside(board, spot, { x: size[0] / 2, y: size[1] + 2.2 })} size={2.4} width={size[0] + 4} fill={theme.text}>{device.kind === 'other' ? device.name : device.id}</Label>
-    </G>
-  );
-}
-
 export type GuideStepProps = { guide: Guide; /** Counting from 0. */ step: number } & DrawingOptions;
 
 /**
@@ -115,7 +98,11 @@ export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 
   return (
     <Drawing view={view} scale={scale} title={`${guide.title}, step ${index + 1}${flipped ? ', underside' : ''}: ${step.text}`}>
       <board.Drawing theme={theme} flipped={flipped} />
-      {shown.map((spot) => <DeviceBeside key={spot.device.id} spot={spot} board={board} theme={theme} opacity={add.length && !fresh.has(spot.device.id) ? 0.45 : undefined} />)}
+      {shown.map((spot) => (
+        <G key={spot.device.id} opacity={add.length && !fresh.has(spot.device.id) ? 0.45 : undefined}>
+          <DeviceBody device={spot.device} theme={theme} at={(p) => beside(board, spot, p)} upsideDown={!spot.down} />
+        </G>
+      ))}
       {flipped ? (
         <>
           <Layer list={onTop} scene={scene} opacity={0.3} />

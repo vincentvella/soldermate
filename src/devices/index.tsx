@@ -1,10 +1,23 @@
 import { Rect } from '#svg';
-import { batteryHolder } from './battery-holder.js';
 import { rim, type DeviceDefinition } from './define.js';
+import { analogKeypad } from './analog-keypad.js';
+import { arduinoUno } from './arduino-uno.js';
+import { battery9v } from './battery-9v.js';
+import { batteryHolder } from './battery-holder.js';
+import { changeoverSwitch } from './changeover-switch.js';
+import { dcJack } from './dc-jack.js';
+import { fan } from './fan.js';
+import { keypad4x4 } from './keypad-4x4.js';
+import { lcd1602 } from './lcd-1602.js';
 import { ledRing } from './led-ring.js';
+import { addressableStrip, ledStrip } from './led-strip.js';
+import { litButton } from './lit-button.js';
 import { panelButton } from './panel-button.js';
+import { potentiometer } from './potentiometer.js';
+import { prewiredLed } from './prewired-led.js';
 import { servo } from './servo.js';
 import { toggleSwitch } from './toggle-switch.js';
+import { usbCable } from './usb-cable.js';
 
 /** Every device, by the kind a guide uses for it. */
 export const DEVICES = {
@@ -13,6 +26,20 @@ export const DEVICES = {
   'toggle-switch': toggleSwitch,
   'panel-button': panelButton,
   'battery-holder': batteryHolder,
+  '9v-battery': battery9v,
+  'dc-jack': dcJack,
+  'usb-cable': usbCable,
+  'changeover-switch': changeoverSwitch,
+  'lit-button': litButton,
+  potentiometer,
+  'led-strip': ledStrip,
+  'addressable-strip': addressableStrip,
+  'prewired-led': prewiredLed,
+  fan,
+  'keypad-4x4': keypad4x4,
+  'analog-keypad': analogKeypad,
+  'lcd-1602': lcd1602,
+  'arduino-uno': arduinoUno,
 } satisfies Record<string, DeviceDefinition>;
 export type DeviceKind = keyof typeof DEVICES;
 

@@ -17,6 +17,8 @@ export type PartDefinition<P> = {
   misfit(part: P, pins: Point[], onBreadboard: boolean): string | null;
   /** The room its body takes on the board, seen from above. A `raised` body leaves the holes under it usable. */
   footprint(part: P, pins: Point[]): { boxes: Box[]; raised: boolean };
+  /** A wire can be plugged or screwed onto its pins, so a wire may name a hole one of them is in. */
+  takesWires?: boolean;
   /** As it looks on a breadboard. */
   Front: ComponentType<DrawingProps<P>>;
   /** As it looks on a perfboard, when that differs. */
@@ -41,6 +43,13 @@ export const endsApart = (pins: Point[]) => {
 };
 /** Pins side by side in one row, in either direction. */
 export const inARow = (pins: Point[]) => pins.every((p, i) => p.y === pins[0]!.y && Math.abs(p.x - pins[0]!.x - i * (pins[1]!.x - pins[0]!.x)) < 0.01) && distance(pins[0]!, pins[1]!) < 1.01;
+
+/** Pins one hole apart in a straight line, along a row or a column. */
+export const inALine = (pins: Point[]) => {
+  const [a, b] = pins as [Point, Point];
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  return Math.min(Math.abs(dx), Math.abs(dy)) < 0.01 && distance(a, b) < 1.01 && pins.every((p, i) => Math.abs(p.x - a.x - i * dx) < 0.01 && Math.abs(p.y - a.y - i * dy) < 0.01);
+};
 
 export const looseLying = () => ({ pins: [{ x: 0, y: 0 }, { x: 4 * PITCH, y: 0 }], view: { x: -0.5, y: -1.6, w: 4 * PITCH + 1, h: 3.2 } });
 export const looseStanding = (count: number, w = 5.8, h = 6.6) => ({

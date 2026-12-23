@@ -28,5 +28,14 @@ export const long = (pins: Point[], length: number, width: number): Box[] => {
   const angle = Math.atan2(pins[1]!.y - pins[0]!.y, pins[1]!.x - pins[0]!.x);
   return [-2, -1, 0, 1, 2].map((i) => around({ x: x + (Math.cos(angle) * i * (length - width)) / 4, y: y + (Math.sin(angle) * i * (length - width)) / 4 }, width));
 };
+/** Which way a straight row of pins runs, in quarter turns clockwise from left to right. */
+export const quarterTurns = (pins: Point[]) => ((Math.round(degrees(pins[0]!, pins[pins.length - 1]!) / 90) % 4) + 4) % 4;
+/** A box given relative to the middle of a row of pins running left to right, turned to match the real row. */
+export function turnedBox(pins: Point[], box: Box): Box {
+  const { x, y } = middle(pins);
+  let { x: bx, y: by, w, h } = box;
+  for (let i = 0; i < quarterTurns(pins); i++) [bx, by, w, h] = [-by - h, bx, h, w];
+  return { x: x + bx, y: y + by, w, h };
+}
 /** How far two boxes overlap; negative when they don't. */
 export const overlap = (a: Box, b: Box) => Math.min(a.x + a.w - b.x, b.x + b.w - a.x, a.y + a.h - b.y, b.y + b.h - a.y);

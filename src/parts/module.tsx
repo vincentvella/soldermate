@@ -1,5 +1,6 @@
 import { G, Rect } from '#svg';
-import { around, centre, n, PITCH } from '../geometry.js';
+import { around, centre, n, PITCH, type Point } from '../geometry.js';
+import type { ModuleDefinition } from '../modules/define.js';
 import { fitModule, MODULES, type ModuleName } from '../modules/index.js';
 import { Label, Pad } from '../shapes.js';
 import { edge } from '../theme.js';
@@ -8,23 +9,31 @@ import { oneOf, type DrawingProps, type PartDefinition } from './define.js';
 /** A ready-made board or panel part with fixed pin spacing; holes in the order of its pins in `MODULES`. */
 export type Module = { kind: 'module'; name: ModuleName };
 
+function bodyMiddle(pins: Point[], turn: number, { x: dx, y: dy }: Point = { x: 0, y: 0 }): Point {
+  for (let i = 0; i < turn; i++) [dx, dy] = [-dy, dx];
+  const { x, y } = centre(pins);
+  return { x: x + dx, y: y + dy };
+}
+
 const footprint: PartDefinition<Module>['footprint'] = (part, pins) => {
-  const { size: [w, h], pins: offsets } = MODULES[part.name];
-  const turned = (fitModule(offsets, pins)?.turn ?? 0) % 2 === 1;
-  return { boxes: [turned ? around(centre(pins), h, w) : around(centre(pins), w, h)], raised: false };
+  const { size: [w, h], pins: offsets, offset }: ModuleDefinition = MODULES[part.name];
+  const turn = fitModule(offsets, pins)?.turn ?? 0;
+  const at = bodyMiddle(pins, turn, offset);
+  return { boxes: [turn % 2 ? around(at, h, w) : around(at, w, h)], raised: false };
 };
 
 function Drawing({ part, pins, theme }: DrawingProps<Module>) {
-  const { pins: offsets, fill, Art } = MODULES[part.name];
+  const { pins: offsets, fill, offset, Art }: ModuleDefinition = MODULES[part.name];
   const box = footprint(part, pins).boxes[0]!;
   const { x, y } = centre(pins);
   const { turn, mirrored } = fitModule(offsets, pins) ?? { turn: 0, mirrored: false };
+  const body = bodyMiddle(pins, turn, offset);
   // Names sit just inside their pin, along whichever axis the pin rows face.
   const inward = turn % 2 === 0 ? { x: 2.1, y: 0 } : { x: 0, y: 1.6 };
   return (
     <>
       <Rect x={n(box.x)} y={n(box.y)} width={box.w} height={box.h} rx={1} fill={fill} {...edge(theme)} />
-      <G transform={`translate(${n(x)} ${n(y)}) rotate(${turn * 90})${mirrored ? ' scale(-1 1)' : ''}`}><Art /></G>
+      <G transform={`translate(${n(body.x)} ${n(body.y)}) rotate(${turn * 90})${mirrored ? ' scale(-1 1)' : ''}`}><Art /></G>
       {pins.map((p, i) => (
         <G key={i}>
           <Pad at={p} r={0.7} />

@@ -1,5 +1,7 @@
 import type { Board } from '../boards/index.js';
+import type { DeviceDefinition } from '../devices/define.js';
 import { DEVICES, type Device, type DeviceKind } from '../devices/index.js';
+import type { ModuleDefinition } from '../modules/define.js';
 import { MODULES } from '../modules/index.js';
 import { oneOf, type PartDefinition, type Placed } from '../parts/define.js';
 import { PARTS, type Part } from '../parts/index.js';
@@ -35,10 +37,10 @@ const perfboard = (columns: number, rows: number) => `The board is a perfboard w
 - trace: bare wire and solder on the underside. holes are its corners, each run straight along a row or column. It joins EVERY hole it passes over, including any legs there, so route it around holes that belong to other nets. Two traces that cross are joined.
 - underwire: insulated wire on the underside from one hole to another, soldered to pads that already hold a leg. It joins only its two ends, so use it to cross other traces. Has a color.
 - Each step works on one side only: either parts and wires on top, or traces and underwires beneath. Put an underside step after the parts it joins.
-- Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs.
+- Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs, power-transistor 10 x 4.4mm, sot23-adapter 8 x 2.5mm, chip 6.4mm by 2.54mm per pin pair, connector 6mm deep and about 2.5mm longer each end than its pins.
 - A button takes a hole, the hole 3 rows below, then the same two holes 2 columns right.
 - module: value is its exact name; holes in the pin order given. Offsets are (columns right, rows DOWN) from the first pin, and the whole part may be turned in quarter turns but not mirrored:
-${Object.entries(MODULES).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
+${Object.entries(MODULES as Record<string, ModuleDefinition>).map(([name, m]) => `  "${name}", body ${m.size.join(' x ')}mm centred on its pins: ${m.pins.map((p) => `${p.name} (${p.x},${p.y})`).join(', ')}. ${m.note ?? ''}`).join('\n')}
 - Keep the layout compact, with short traces. Leave a free hole at each corner for mounting screws.`;
 
 /** System prompt for one board. The user prompt is yours: the project, and the parts to use. */
@@ -46,8 +48,9 @@ export const guidePrompt = (board: Board) => `You turn an electronics project in
 ${board.kind === 'breadboard' ? BREADBOARD : perfboard(board.columns, board.rows)}
 Kinds, with their holes in this pin order:
 ${Object.entries(PARTS as Record<string, PartDefinition<Part>>).flatMap(([kind, { ask }]) => (ask ? [`- ${kind} ${ask}`] : [])).join('\n')}
+Put a part on the board whenever one of these kinds can draw it.
 Everything that is not one of these stays off the board. List each such thing in devices with a short id, and its kind:
-${Object.entries(DEVICES).map(([kind, d]) => `- ${kind}: pads ${d.pads.map((p) => p.name).join(', ')}`).join('\n')}
+${Object.entries(DEVICES as Record<string, DeviceDefinition>).map(([kind, d]) => `- ${kind}: pads ${d.pads.map((p) => p.name).join(', ')}${d.about ? `. ${d.about}` : ''}`).join('\n')}
 - other: anything else; give its name and the pads you use. (name and pads are null for the kinds above.)
 A wire reaches a device's pad with "@", the id and the pad: "@Ring DI". One end may be a hole, or both ends may be pads when two devices connect directly.
 Each device is drawn beside the long edge nearest most of its wires, and its wires leave over that edge, so keep one device's wires in the same half of the board, in holes near the edge, each in its own column.

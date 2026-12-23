@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../demo/afterglow';
 import { lamp } from '../demo/lamp';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, PARTS, partsList, resistorBands, themes, type Guide, type PartData as Part } from './index';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, themes, type DeviceKind, type Guide, type ModuleName, type PartData as Part } from './index';
 import { partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
@@ -163,4 +163,53 @@ test('readGuide turns a model reply into a guide, or says what is wrong', () => 
   expect(readGuide(reply([{ ...r1, kind: 'led', color: 'pink' }]), board).problems[0]).toContain('color must be one of');
   expect(() => readGuide({ nope: 1 }, board)).toThrow('not a guide');
   for (const b of [board, { kind: 'perfboard', columns: 20, rows: 14 } as const]) expect(guidePrompt(b)).not.toMatch(/undefined|\[object/);
+});
+
+test('every device, module and connector draws in a guide', () => {
+  for (const kind of Object.keys(DEVICES) as DeviceKind[]) {
+    const pads = DEVICES[kind].pads.map((p) => p.name);
+    expect(new Set(pads).size).toBe(pads.length);
+    const guide: Guide = { ...perf(pads.slice(0, 20).map((pad, i) => ({ part: { kind: 'wire', color: 'red' } as Part, holes: [`a${i + 1}`, `@X ${pad}`] }))), devices: [{ id: 'X', kind }] };
+    expect(checkGuide(guide)).toEqual([]);
+    expect(stepSvg(guide, 0)).not.toMatch(/NaN|undefined|Infinity/);
+  }
+  for (const name of Object.keys(MODULES) as ModuleName[]) expect(partSvg({ kind: 'module', name })).not.toMatch(/NaN|undefined/);
+});
+
+test('chips, connectors, TO-220 and adapters', () => {
+  const fits = (part: Part, ...holes: string[]) => checkGuide(build({ part, holes })).join();
+  const timer: Part = { kind: 'chip', name: 'NE555', pins: 8 };
+  expect(fits(timer, 'e5', 'e6', 'e7', 'e8', 'f8', 'f7', 'f6', 'f5')).toBe('');
+  expect(fits(timer, 'f5', 'f6', 'f7', 'f8', 'e8', 'e7', 'e6', 'e5')).toContain('mirrored');
+  expect(fits(timer, 'e5', 'e6', 'e7', 'e8', 'g8', 'g7', 'g6', 'g5')).toContain('two straight rows');
+  expect(pinNames(timer)).toHaveLength(8);
+
+  const fet: Part = { kind: 'power-transistor', name: 'IRF520N' };
+  const problems = (...add: Parameters<typeof build>) => checkGuide(perf(add)).join();
+  expect(problems({ part: fet, holes: ['e5', 'e6', 'e7'] })).toBe('');
+  expect(problems({ part: fet, holes: ['e5', 'd5', 'c5'] })).toBe(''); // turned
+  expect(problems({ part: fet, holes: ['e5', 'e6', 'e8'] })).toContain('straight line');
+  // The tab side reaches one row back (up, here); the front does not.
+  const beside = (row: string) => problems({ part: fet, holes: ['e5', 'e6', 'e7'] }, { part: resistor, holes: [`${row}6`, `${row}10`] });
+  expect(beside('f')).toContain('IRF520N');
+  expect(beside('c')).toBe('');
+
+  // A wire goes onto a connector's pin, once, and joins what the pin joins.
+  const terminal = { id: 'J1', part: { kind: 'connector', style: 'screw-terminal', pins: 2 } as Part, holes: ['c5', 'c6'] };
+  const lead = (hole: string, pad: string) => ({ part: { kind: 'wire', color: 'red' } as Part, holes: [hole, pad] });
+  const good = perf([terminal, lead('c5', '@Strip +'), lead('c6', '@Strip -')]);
+  expect(checkGuide(good)).toEqual([]);
+  expect(checkWiring(good, [['J1.1', '@Strip +'], ['J1.2', '@Strip -']])).toEqual([]);
+  expect(problems(terminal, lead('c5', '@A'), lead('c5', '@B'))).toContain('already taken');
+  expect(problems({ id: 'R1', part: resistor, holes: ['c1', 'c5'] }, lead('c5', '@A'))).toContain('already taken');
+  expect(problems(terminal, { part: resistor, holes: ['d5', 'd9'] })).toContain('screw terminal');
+  expect(fits({ kind: 'connector', style: 'jst-xh', pins: 7 }, 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7')).toContain('more than 6');
+});
+
+test('the Pro Micro body reaches further out at its USB end', () => {
+  const at = MODULES['Pro Micro'].pins.map((p) => ({ x: p.x * 2.54, y: p.y * 2.54 }));
+  const box = (pins: typeof at) => PARTS.module.footprint({ kind: 'module', name: 'Pro Micro' }, pins).boxes[0]!;
+  expect(-box(at).y).toBeCloseTo(3.8, 1);
+  const turned = at.map(({ x, y }) => ({ x: -y, y: x })); // a quarter turn clockwise: USB on the right
+  expect(box(turned).x + box(turned).w).toBeCloseTo(3.8, 1);
 });

@@ -18,6 +18,7 @@ export function checkGuide(guide: Guide): string[] {
     if (!reached.has(id)) problems.push(`${id} is listed as a device but nothing is wired to it`);
   });
   const taken = new Map<string, string>();
+  const sockets = new Set<string>(); // holes whose leg can still take a wire on top
   const exits = new Map<string, string>();
   const bodies: { what: string; boxes: Box[]; raised: boolean; pins: Point[] }[] = [];
   guide.steps.forEach((step, i) => {
@@ -38,6 +39,7 @@ export function checkGuide(guide: Guide): string[] {
       if (offBoard.length && (part.kind !== 'wire' || under || loose)) problems.push(`${what} must be on the board; only one end of a wire on the parts side can be off it, unless both are pads of listed devices`);
       const nets = new Set<string>();
       const pins: Point[] = [];
+      const onSocket = new Set<Point>();
       for (const name of holes) {
         if (isOffBoard(name)) continue;
         const hole = board.find(name);
@@ -47,8 +49,12 @@ export function checkGuide(guide: Guide): string[] {
         }
         pins.push(hole);
         if (under) continue; // soldered to pads, which may already hold a leg
-        if (taken.has(name)) problems.push(`${what} uses ${name}, already taken by the ${taken.get(name)}`);
-        else taken.set(name, describe(part));
+        if (part.kind === 'wire' && sockets.delete(name)) onSocket.add(hole);
+        else if (taken.has(name)) problems.push(`${what} uses ${name}, already taken by the ${taken.get(name)}`);
+        else {
+          taken.set(name, describe(part));
+          if (definition(part).takesWires) sockets.add(name);
+        }
         if (nets.has(hole.net)) problems.push(`${what} has two pins in the same connected row (${name})`);
         nets.add(hole.net);
         if (offBoard.length) {
@@ -63,13 +69,14 @@ export function checkGuide(guide: Guide): string[] {
       const why = pins.length === count && definition(part).misfit(part, pins, !perf);
       if (why) problems.push(`${what} ${why} (${holes.join(', ')})`);
       const { boxes, raised } = why || pins.length !== count ? { boxes: [], raised: true } : definition(part).footprint(part, pins);
+      const inBoard = pins.filter((p) => !onSocket.has(p));
       for (const other of bodies) {
         const hit = boxes.some((a) => other.boxes.some((b) => overlap(a, b) > 0.3));
         const covers = (body: { boxes: Box[]; raised: boolean }, p: Point) => !body.raised && body.boxes.some((b) => overlap(b, { ...p, w: 0, h: 0 }) > 0.5);
         if (hit) problems.push(`${what} bumps into ${other.what}`);
-        else if (pins.some((p) => covers(other, p)) || other.pins.some((p) => covers({ boxes, raised }, p))) problems.push(`${what} and ${other.what}: one sits on top of a hole the other uses`);
+        else if (inBoard.some((p) => covers(other, p)) || other.pins.some((p) => covers({ boxes, raised }, p))) problems.push(`${what} and ${other.what}: one sits on top of a hole the other uses`);
       }
-      bodies.push({ what: what.replace(/^Step \d+: /, ''), boxes, raised, pins });
+      bodies.push({ what: what.replace(/^Step \d+: /, ''), boxes, raised, pins: inBoard });
     }
   });
   return problems;

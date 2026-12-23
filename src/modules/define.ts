@@ -8,6 +8,8 @@ export type ModuleDefinition = {
   pins: ModulePin[];
   /** Millimetres. */
   size: [width: number, height: number];
+  /** How far the body's middle is from the middle of the pins. */
+  offset?: Point;
   fill: string;
   /** Drawn around the middle, beneath the pin names. */
   Art: ComponentType;

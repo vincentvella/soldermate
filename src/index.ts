@@ -1,8 +1,9 @@
 export type { Board } from './boards/index.js';
+export { Device, type DeviceProps } from './components/device.js';
 export type { DrawingOptions } from './components/drawing.js';
 export { GuideStep, type GuideStepProps } from './components/guide-step.js';
 export { Part, type PartProps } from './components/part.js';
-export { DEVICES, padNames, type Device, type DeviceKind } from './devices/index.js';
+export { DEVICES, padNames, type Device as DeviceData, type DeviceKind } from './devices/index.js';
 export { GUIDE_SCHEMA, guidePrompt, readGuide } from './guide/ask.js';
 export { checkGuide, checkWiring } from './guide/check.js';
 export { partsList, type Guide, type Placement, type Step } from './guide/model.js';

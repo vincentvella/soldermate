@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { describe, GuideStep, Part, partsList, resistorBands, type Guide, type PartData } from '../src/index';
+import { describe, Device, DEVICES, GuideStep, MODULES, Part, partsList, resistorBands, type DeviceKind, type Guide, type ModuleName, type PartData } from '../src/index';
 import { afterglow } from './afterglow';
 import { lamp } from './lamp';
 
@@ -18,6 +18,15 @@ const tray = (value: string): PartData[] => [
   { kind: 'led', color: 'red' },
   { kind: 'led', color: 'white' },
   { kind: 'transistor', name: '2N3904' },
+  { kind: 'power-transistor', name: 'IRF520N' },
+  { kind: 'sot23-adapter', name: '2N7002' },
+  { kind: 'button' },
+  { kind: 'chip', name: 'NE555', pins: 8 },
+  { kind: 'chip', name: '74AHCT125', pins: 14 },
+  { kind: 'connector', style: 'screw-terminal', pins: 4 },
+  { kind: 'connector', style: 'pin-header', pins: 6 },
+  { kind: 'connector', style: 'jst-xh', pins: 3 },
+  ...(Object.keys(MODULES) as ModuleName[]).map((name) => ({ kind: 'module' as const, name })),
 ];
 
 function Parts() {
@@ -35,6 +44,17 @@ function Parts() {
             {tray(value).map((part, i) => <Part key={i} {...part} />)}
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function Devices() {
+  return (
+    <section>
+      <h2>Wired from off the board</h2>
+      <div className="tray">
+        {(Object.keys(DEVICES) as DeviceKind[]).map((kind) => <Device key={kind} device={{ id: kind, kind }} />)}
       </div>
     </section>
   );
@@ -76,6 +96,7 @@ function App() {
         </label>
       </header>
       <Parts />
+      <Devices />
       <h2>{guide.title}</h2>
       <p>
         <label>Guide{' '}

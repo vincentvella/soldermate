@@ -9,8 +9,12 @@ export type DeviceDefinition = {
   size: [width: number, height: number];
   /** How far down the pad names go. */
   names: number;
+  /** Print the pad names sideways, where the pads are close together. */
+  sideways?: boolean;
   /** Color of the pad names, when they sit on the device itself. */
   ink?: string;
+  /** What it is, or which pad does what, for a model choosing one. */
+  about?: string;
   /** Drawn with the pads along the top; turned over when the device sits above the board. */
   Art: ComponentType;
 };
