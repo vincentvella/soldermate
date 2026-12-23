@@ -1,3 +1,4 @@
+import { fitModule, MODULES, type ModuleName } from './modules.js';
 import { ceramicCode, isPrecision, resistorBands, type BandColor, type BandOptions } from './values.js';
 
 export type LedColor = 'red' | 'green' | 'blue' | 'yellow' | 'white';
@@ -10,7 +11,7 @@ export type Part =
   /** Two interchangeable legs. */
   | { kind: 'ceramic'; value: string }
   /** Positive, negative. */
-  | { kind: 'electrolytic'; value: string }
+  | { kind: 'electrolytic'; value: string; /** Can size in mm; 5 × 6.6 when left out. */ diameter?: number; height?: number }
   /** Anode, cathode (the striped end). */
   | { kind: 'diode'; name: string }
   /** Anode, cathode. */
@@ -19,13 +20,17 @@ export type Part =
   | { kind: 'transistor'; name: string }
   /** 6mm push button across the gap: f and e of one column, then f and e two columns right. Each column's pair is always joined; pressing joins the two pairs. */
   | { kind: 'button' }
-  /** Two interchangeable ends. */
-  | { kind: 'wire'; color: WireColor };
+  /** A ready-made board or panel part with fixed pin spacing; holes in the order of its pins in `MODULES`. */
+  | { kind: 'module'; name: ModuleName }
+  /** Two interchangeable ends. `under` runs it beneath a perfboard, soldered to pads that already hold a leg. */
+  | { kind: 'wire'; color: WireColor; under?: boolean }
+  /** Bare wire or solder beneath a perfboard, joining every hole it passes. Holes are its corners, in straight runs. */
+  | { kind: 'trace' };
 
-export type Theme = { lead: string; outline: string; board: string; hole: string; text: string; accent: string; plus: string; minus: string };
+export type Theme = { lead: string; outline: string; board: string; hole: string; text: string; accent: string; plus: string; minus: string; perf: string; pad: string; print: string };
 
-const light: Theme = { lead: '#85888d', outline: '#5d5853', board: '#f6f2ea', hole: '#4b4641', text: '#6b645c', accent: '#c2410c', plus: '#c8322b', minus: '#2856a8' };
-const dark: Theme = { lead: '#b4b8bd', outline: '#8f8880', board: '#2c2724', hole: '#0f0d0c', text: '#a89f95', accent: '#ff9a5c', plus: '#ef6b64', minus: '#7ba4ee' };
+const light: Theme = { lead: '#85888d', outline: '#5d5853', board: '#f6f2ea', hole: '#4b4641', text: '#6b645c', accent: '#c2410c', plus: '#c8322b', minus: '#2856a8', perf: '#2f7d55', pad: '#d8c590', print: '#e6f2ea' };
+const dark: Theme = { lead: '#b4b8bd', outline: '#8f8880', board: '#2c2724', hole: '#0f0d0c', text: '#a89f95', accent: '#ff9a5c', plus: '#ef6b64', minus: '#7ba4ee', perf: '#1f563b', pad: '#b39d68', print: '#c3d8cb' };
 
 /** `auto` follows the page's CSS `color-scheme`. It needs a browser: use `light` or `dark` in React Native. */
 export const themes = {
@@ -93,8 +98,72 @@ function resistor(part: Extract<Part, { kind: 'resistor' }>, theme: Theme) {
   );
 }
 
+export type Box = { x: number; y: number; w: number; h: number };
+const around = (x: number, y: number, w: number, h = w): Box => ({ x: x - w / 2, y: y - h / 2, w, h });
+/** A circle, near enough, as three boxes. */
+const disc = (x: number, y: number, d: number) => [around(x, y, d, d * 0.38), around(x, y, d * 0.71), around(x, y, d * 0.38, d)];
+const middle = (pins: Point[]): Point => ({ x: pins.reduce((sum, p) => sum + p.x, 0) / pins.length, y: pins.reduce((sum, p) => sum + p.y, 0) / pins.length });
+const canWidth = (part: Extract<Part, { kind: 'electrolytic' }>) => part.diameter ?? 5;
+
+/** The room a part's body takes on the board, seen from above. `raised` bodies leave the holes under them usable. */
+export function footprint(part: Part, pins: Point[]): { boxes: Box[]; raised: boolean } {
+  const { x, y } = middle(pins);
+  const [a, b] = pins as [Point, Point];
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  /** A long body at any angle, as a row of small squares. */
+  const long = (length: number, width: number) =>
+    [-2, -1, 0, 1, 2].map((i) => around(x + (Math.cos(angle) * i * (length - width)) / 4, y + (Math.sin(angle) * i * (length - width)) / 4, width));
+  switch (part.kind) {
+    case 'wire': case 'trace': return { boxes: [], raised: true };
+    case 'resistor': return { boxes: long(6.6, 1.9), raised: true };
+    case 'diode': return { boxes: long(5.2, 2.4), raised: true };
+    case 'ceramic': return { boxes: long(5.2, 2), raised: true };
+    case 'electrolytic': return { boxes: disc(x, y, canWidth(part)), raised: false };
+    case 'led': return { boxes: disc(x, y, 5), raised: false };
+    case 'transistor': return { boxes: [around(x, y, 4.6, 3.6)], raised: false };
+    case 'button': return { boxes: [around(x, y, 6)], raised: false };
+    case 'module': {
+      const { size, pins: offsets } = MODULES[part.name];
+      const turn = fitModule(offsets, pins)?.turn ?? 0;
+      return { boxes: [turn % 2 ? around(x, y, size[1], size[0]) : around(x, y, size[0], size[1])], raised: false };
+    }
+  }
+}
+
+/** Standing parts seen from above; null for parts that look the same either way. */
+function fromAbove(part: Part, pins: Point[], theme: Theme): string | null {
+  const [a, b] = pins as [Point, Point];
+  const { x, y } = middle(pins);
+  const edge = `stroke="${theme.outline}" stroke-width="0.15"`;
+  const turned = (body: string) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI)})">${body}</g>`;
+  /** A circle of radius r with the slice beyond `cut` on its +x side taken off. */
+  const cutCircle = (r: number, cut: number) => { const h = Math.sqrt(r * r - cut * cut); return `M${n(cut)} ${n(-h)}A${r} ${r} 0 1 0 ${n(cut)} ${n(h)}Z`; };
+  const legs = pins.map((p) => line(p, { x: x + (p.x - x) * 0.5, y: y + (p.y - y) * 0.5 }, theme.lead, 0.5)).join('');
+  switch (part.kind) {
+    case 'ceramic': {
+      const code = ceramicCode(part.value);
+      return legs + turned(`<rect x="-2.6" y="-1" width="5.2" height="2" rx="1" fill="#d9994c" ${edge}/>`) + (code ? label(code, x, y, 1.4, 4, '#4a2a0c') : '');
+    }
+    case 'electrolytic': {
+      const r = canWidth(part) / 2;
+      return legs + turned(`<circle r="${r}" fill="#c9ced8" ${edge}/><path d="${cutCircle(r, r * 0.62)}" fill="#27375c"/>${line({ x: r * 0.8, y: -0.4 }, { x: r * 0.8, y: 0.4 }, '#27375c', 0.35)}`) + label(part.value, x, y, 1.6, r * 1.2, '#eef1f7');
+    }
+    case 'led':
+      return legs + turned(`<path d="${cutCircle(2.9, 2.5)}" fill="${LEDS[part.color]}" ${edge}/><circle r="2.1" fill="#ffffff" opacity="0.25"/>`);
+    case 'transistor': {
+      // The flat side is at the bottom when pin 1 is on the left.
+      const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      return `${legs}<path transform="translate(${n(x)} ${n(y)}) rotate(${n(deg)})" d="M-2.2 1.3H2.2A2.6 2.6 0 1 0 -2.2 1.3Z" fill="#2a2a2a" ${edge}/>${label(part.name, x, y, 1.1, 3.8, '#d6d6d6')}`;
+    }
+    default:
+      return null;
+  }
+}
+
 /** One part between its pins, as SVG markup without the <svg>. */
-export function drawPart(part: Part, pins: Point[], theme: Theme): string {
+export function drawPart(part: Part, pins: Point[], theme: Theme, view: 'front' | 'above' = 'front'): string {
+  const above = view === 'above' && fromAbove(part, pins, theme);
+  if (above) return above;
   const [a, b] = pins as [Point, Point];
   const edge = `stroke="${theme.outline}" stroke-width="0.15"`;
   switch (part.kind) {
@@ -115,13 +184,16 @@ export function drawPart(part: Part, pins: Point[], theme: Theme): string {
     }
     case 'electrolytic': {
       const { x, y, legs, facing } = standing(pins, theme);
-      const stripe = x + facing * 1.75;
-      const text = x - facing * 0.65;
+      const w = canWidth(part);
+      const h = part.height ?? 6.6;
+      const band = w * 0.24;
+      const stripe = x + facing * (w / 2 - band / 2 - 0.15);
+      const text = x - facing * (band / 2);
       return (
-        `${legs}<rect x="${n(x - 2.5)}" y="${n(y - 6.6)}" width="5" height="6.6" rx="0.5" fill="#27375c" ${edge}/>` +
-        `<rect x="${n(stripe - 0.6)}" y="${n(y - 6.5)}" width="1.2" height="6.4" fill="#c9ced8"/>` +
-        [1.6, 3.3, 5].map((up) => line({ x: stripe - 0.25, y: y - up }, { x: stripe + 0.25, y: y - up }, '#27375c', 0.3)).join('') +
-        label(part.value, text, y - 3.3, 1.5, 5.8, '#eef1f7', ` transform="rotate(-90 ${n(text)} ${n(y - 3.3)})"`)
+        `${legs}<rect x="${n(x - w / 2)}" y="${n(y - h)}" width="${n(w)}" height="${n(h)}" rx="0.5" fill="#27375c" ${edge}/>` +
+        `<rect x="${n(stripe - band / 2)}" y="${n(y - h + 0.1)}" width="${n(band)}" height="${n(h - 0.2)}" fill="#c9ced8"/>` +
+        [0.25, 0.5, 0.75].map((up) => line({ x: stripe - 0.25, y: y - h * up }, { x: stripe + 0.25, y: y - h * up }, '#27375c', 0.3)).join('') +
+        label(part.value, text, y - h / 2, w * 0.3, h - 0.8, '#eef1f7', ` transform="rotate(-90 ${n(text)} ${n(y - h / 2)})"`)
       );
     }
     case 'led': {
@@ -152,6 +224,26 @@ export function drawPart(part: Part, pins: Point[], theme: Theme): string {
         `<rect x="${n(x - 2.5)}" y="${n(y - 2.5)}" width="5" height="5" rx="0.3" fill="#b9bcc0"/><circle cx="${n(x)}" cy="${n(y)}" r="1.75" fill="#1f1f20"/>`
       );
     }
+    case 'module': {
+      const { pins: offsets, fill, art } = MODULES[part.name];
+      const box = footprint(part, pins).boxes[0]!;
+      const { x, y } = middle(pins);
+      const { turn, mirrored } = fitModule(offsets, pins) ?? { turn: 0, mirrored: false };
+      return (
+        `<rect x="${n(box.x)}" y="${n(box.y)}" width="${n(box.w)}" height="${n(box.h)}" rx="1" fill="${fill}" ${edge}/>` +
+        `<g transform="translate(${n(x)} ${n(y)}) rotate(${turn * 90})${mirrored ? ' scale(-1 1)' : ''}">${art}</g>` +
+        pins.map((p, i) => {
+          // Names sit just inside their pin, along whichever axis the pin rows face.
+          const across = turn % 2 === 0;
+          const inward = { x: p.x + (across ? Math.sign(x - p.x) * 2.1 : 0), y: p.y + (across ? 0 : Math.sign(y - p.y) * 1.6) };
+          return `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="0.7" fill="#d8c590"/>${label(offsets[i]!.name, inward.x, inward.y, 1.2, 2.3, '#ffffff')}`;
+        }).join('')
+      );
+    }
+    case 'trace': {
+      const path = `M${pins.map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}`;
+      return [[theme.outline, 1.5], ['#d3d7db', 1.2]].map(([color, w]) => `<path d="${path}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
+    }
   }
 }
 
@@ -177,16 +269,20 @@ export function describe(part: Part): string {
     case 'button':
       return 'push button';
     case 'wire':
-      return `${part.color} jumper wire`;
+      return part.under ? `${part.color} insulated wire` : `${part.color} jumper wire`;
+    case 'module':
+      return part.name;
+    case 'trace':
+      return 'solder trace';
   }
 }
 
-/** Pin names in hole order. A button's joined legs share a name. */
-export const PINS: Record<Part['kind'], string[]> = {
+const PINS = {
   resistor: ['1', '2'], ceramic: ['1', '2'], electrolytic: ['+', '-'], diode: ['A', 'K'], led: ['A', 'K'],
-  transistor: ['1', '2', '3'], button: ['1', '1', '2', '2'], wire: ['1', '2'],
+  transistor: ['1', '2', '3'], button: ['1', '1', '2', '2'], wire: ['1', '2'], trace: [],
 };
-export const pinCount = (part: Part) => PINS[part.kind].length;
+/** Pin names in hole order. A button's joined legs share a name; a trace has no pins of its own. */
+export const pinNames = (part: Part): string[] => (part.kind === 'module' ? MODULES[part.name].pins.map((p) => p.name) : PINS[part.kind]);
 
 export type DrawOptions = { theme?: Theme; /** Pixels per millimetre. */ scale?: number };
 
@@ -201,6 +297,13 @@ export function partSvg(part: Part, { theme = themes.auto, scale = 6 }: DrawOpti
     const [w, h] = [2 * PITCH, 3 * PITCH];
     return svg(-0.6, -0.6, w + 1.2, h + 1.2, scale, describe(part), drawPart(part, [{ x: 0, y: 0 }, { x: 0, y: h }, { x: w, y: 0 }, { x: w, y: h }], theme));
   }
-  const pins = Array.from({ length: pinCount(part) }, (_, i) => ({ x: i * PITCH, y: 0 }));
-  return svg(((pins.length - 1) * PITCH) / 2 - 3.2, -9.2, 6.4, 9.6, scale, describe(part), drawPart(part, pins, theme));
+  if (part.kind === 'trace') return svg(-0.8, -0.8, 4 * PITCH + 1.6, 1.6, scale, describe(part), drawPart(part, [{ x: 0, y: 0 }, { x: 4 * PITCH, y: 0 }], theme));
+  if (part.kind === 'module') {
+    const pins = MODULES[part.name].pins.map((p) => ({ x: p.x * PITCH, y: p.y * PITCH }));
+    const { x, y, w, h } = footprint(part, pins).boxes[0]!;
+    return svg(x - 2, y - 2, w + 4, h + 4, scale, describe(part), drawPart(part, pins, theme));
+  }
+  const pins = pinNames(part).map((_, i) => ({ x: i * PITCH, y: 0 }));
+  const [w, h] = part.kind === 'electrolytic' ? [canWidth(part), part.height ?? 6.6] : [5.8, 6.6];
+  return svg(((pins.length - 1) * PITCH) / 2 - w / 2 - 0.6, -h - 2.6, w + 1.2, h + 3, scale, describe(part), drawPart(part, pins, theme));
 }

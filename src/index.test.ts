@@ -88,3 +88,37 @@ test('checkWiring compares the board with the circuit', () => {
   const button = build({ id: 'S1', part: { kind: 'button' }, holes: ['f5', 'e5', 'f7', 'e7'] }, { part: { kind: 'wire', color: 'red' }, holes: ['j5', '@A'] }, { part: { kind: 'wire', color: 'red' }, holes: ['a5', '@B'] });
   expect(checkWiring(button, [['S1.1', '@A', '@B'], ['S1.2']])).toEqual([]);
 });
+
+const perf = (...steps: Guide['steps'][number]['add'][]): Guide => ({ title: 't', board: { kind: 'perfboard', columns: 20, rows: 14 }, steps: steps.map((add) => ({ text: '', add })) });
+const xiao = (column: number) => [...'nmlkjih'].map((r) => r + column).concat([...'nmlkjih'].map((r) => r + (column + 6)));
+const resistor: Part = { kind: 'resistor', value: '330Ω' };
+
+test('perfboard: joints are made by traces and wires beneath', () => {
+  const parts = [{ id: 'R1', part: resistor, holes: ['c2', 'c6'] }, { id: 'R2', part: resistor, holes: ['e6', 'e10'] }];
+  const joined = perf(parts, [{ part: { kind: 'trace' }, holes: ['c6', 'e6'] }]);
+  expect(checkGuide(joined)).toEqual([]);
+  expect(checkWiring(joined, [['R1.2', 'R2.1']])).toEqual([]);
+  expect(checkWiring(perf(parts), [['R1.2', 'R2.1']])[0]).toContain('should connect to');
+  // A trace joins every hole it passes; an insulated wire only its ends.
+  const over = (part: Part) => checkWiring(perf([...parts, { id: 'R3', part: resistor, holes: ['d6', 'd9'] }], [{ part, holes: ['c6', 'e6'] }]), [['R1.2', 'R2.1'], ['R3.1']]);
+  expect(over({ kind: 'trace' })[0]).toContain('should be separate');
+  expect(over({ kind: 'wire', color: 'red', under: true })).toEqual([]);
+  expect(stepSvg(joined, 1)).toContain('underside');
+  expect(stepSvg(joined, 1)).not.toMatch(/NaN|undefined/);
+});
+
+test('perfboard: checkGuide knows what fits', () => {
+  const problems = (...steps: Parameters<typeof perf>) => checkGuide(perf(...steps)).join();
+  const board = (column: number) => ({ part: { kind: 'module', name: 'XIAO ESP32C6' } as Part, holes: xiao(column) });
+  expect(problems([board(2)])).toBe('');
+  expect(stepSvg(perf([board(2)]), 0)).not.toMatch(/NaN|undefined/);
+  expect(problems([{ ...board(2), holes: xiao(8).slice(0, 7).concat(xiao(2).slice(0, 7)) }])).toContain('mirrored');
+  expect(problems([{ ...board(2), holes: xiao(2).slice(0, 7).concat(xiao(3).slice(7)) }])).toContain('spaced as on the real part');
+  expect(problems([board(2), board(6)])).toContain('bumps into');
+  expect(problems([board(2), { part: resistor, holes: ['j7', 'j18'] }])).toContain('sits on top of a hole');
+  expect(problems([{ part: { kind: 'electrolytic', value: '1000µF', diameter: 10 }, holes: ['e5', 'e7'] }, { part: resistor, holes: ['f7', 'f16'] }])).toContain('sits on top of a hole');
+  expect(problems([{ part: { kind: 'electrolytic', value: '1000µF', diameter: 10 }, holes: ['e5', 'e7'] }, { part: resistor, holes: ['g8', 'g12'] }])).toBe(''); // the can is round
+  expect(problems([{ part: { kind: 'trace' }, holes: ['a1', 'c3'] }])).toContain('must run straight');
+  expect(problems([{ part: resistor, holes: ['a1', 'a5'] }, { part: { kind: 'trace' }, holes: ['a5', 'b5'] }])).toContain('both sides');
+  expect(checkGuide(build({ part: { kind: 'trace' }, holes: ['a1', 'a2'] }))[0]).toContain('only a perfboard');
+});

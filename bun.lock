@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "workspaces": {
     "": {
-      "name": "small-parts",
+      "name": "sprue",
       "devDependencies": {
         "typescript": "^7.1.2",
       },

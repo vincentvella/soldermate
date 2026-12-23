@@ -1,7 +1,7 @@
 {
-  "name": "small-parts",
+  "name": "sprue",
   "version": "0.0.0",
-  "description": "Draw small electronic parts, and step-by-step breadboard guides, as SVG in light and dark.",
+  "description": "Draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
   "type": "module",
   "exports": {
