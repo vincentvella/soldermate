@@ -1,9 +1,9 @@
 // Can a model lay out a board? bun experiments/layout.ts <cases.json> <out dir>
 // cases.json: [{ slug, idea, parts, board? }]. Each reply is checked, and its problems sent back, up to three times.
-import { checkGuide, checkWiring, MODULES, stepSvg, themes, type Board, type Guide, type Part } from '../src/index';
+import { checkGuide, checkWiring, DEVICES, MODULES, stepSvg, themes, type Board, type Device, type Guide, type Part } from '../src/index';
 
 type Placed = { id: string; kind: Part['kind'] | 'underwire'; value: string | null; size: string | null; color: string | null; holes: string[] };
-type Reply = { title: string; nets: string[][]; steps: { text: string; add: Placed[] }[] };
+type Reply = { title: string; devices: { id: string; kind: Device['kind']; name: string | null; pads: string[] | null }[]; nets: string[][]; steps: { text: string; add: Placed[] }[] };
 
 const KINDS = ['resistor', 'ceramic', 'electrolytic', 'led', 'diode', 'transistor', 'button', 'wire', 'module', 'underwire', 'trace'];
 const nullable = { anyOf: [{ type: 'string' }, { type: 'null' }] };
@@ -12,6 +12,7 @@ const list = (items: object) => ({ type: 'array', items });
 const strings = list({ type: 'string' });
 const SCHEMA = object({
   title: { type: 'string' },
+  devices: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: [...Object.keys(DEVICES), 'other'] }, name: nullable, pads: { anyOf: [strings, { type: 'null' }] } })),
   nets: list(strings),
   steps: list(object({ text: { type: 'string' }, add: list(object({ id: { type: 'string' }, kind: { type: 'string', enum: KINDS }, value: nullable, size: nullable, color: nullable, holes: strings })) })),
 });
@@ -44,7 +45,11 @@ Kinds, with their holes in this pin order:
 - transistor (1, 2, 3): any TO-92 part, including sensors, in three neighbouring holes of one row, pin 1 first; left to right the flat side faces the viewer. value is its name.
 - button (pins 1, 1, 2, 2): pressing joins pin 1 to pin 2.
 - wire (color red, black, blue, green, yellow, orange, white): two holes, or one hole and an off-board label.
-Everything that is not one of these stays off the board (LED rings, servos, panel switches, batteries). Reach each of its terminals with a wire whose other end is "@" plus a short label: "@Ring DIN". Such a wire runs straight off the nearest long edge from its hole, so give each one its own column on that side, and prefer holes near the edge.
+Everything that is not one of these stays off the board. List each such thing in devices with a short id, and its kind:
+${Object.entries(DEVICES).map(([kind, d]) => `- ${kind}: pads ${d.pads.map((p) => p.name).join(', ')}`).join('\n')}
+- other: anything else; give its name and the pads you use. (name and pads are null for the kinds above.)
+A wire reaches a device's pad with "@", the id and the pad: "@Ring DI". One end may be a hole, or both ends may be pads when two devices connect directly.
+Each device is drawn beside the long edge nearest most of its wires, and its wires leave over that edge, so keep one device's wires in the same half of the board, in holes near the edge, each in its own column.
 nets: the circuit you intend, decided before you place anything. Each net lists everything joined together, as "id.pin" ("R1.1", "D1.A", "C1.+", "S1.2", "U1.GND") and off-board labels ("@Ring GND"). List every pin that is used, except wires, underwires and traces. Off-board terminals that must share ground or power belong in one net.
 steps: 3 to 9 steps, each adding a few related parts, with short instructions that name what to find and which way round it goes. The last step says how to check, power and test it.
 Use only the parts given. If the project assumes something they don't own, say so in the step. Plain language, no markdown.`;
@@ -87,7 +92,7 @@ const toPart = (p: Placed): Part => {
     default: return { kind: p.kind, color: p.color } as Part;
   }
 };
-const toGuide = (r: Reply, board: Board): Guide => ({ title: r.title, board, steps: r.steps.map((s) => ({ text: s.text, add: s.add.map((p) => ({ id: p.id, part: toPart(p), holes: p.holes })) })) });
+const toGuide = (r: Reply, board: Board): Guide => ({ title: r.title, board, devices: r.devices.map((d): Device => (d.kind === 'other' ? { id: d.id, kind: d.kind, name: d.name ?? d.id, pads: d.pads ?? [] } : { id: d.id, kind: d.kind })), steps: r.steps.map((s) => ({ text: s.text, add: s.add.map((p) => ({ id: p.id, part: toPart(p), holes: p.holes })) })) });
 
 async function run({ slug, idea, parts, board = { kind: 'breadboard' } }: { slug: string; idea: string; parts: string; board?: Board }, out: string) {
   const task = `Project:\n${idea}\n\nParts I own:\n${parts}\n\nMake the ${board.kind} guide for its electronics.`;

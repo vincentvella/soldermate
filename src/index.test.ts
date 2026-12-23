@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { afterglow } from '../demo/afterglow';
+import { lamp } from '../demo/lamp';
 import { footprint } from './draw';
 import { ceramicCode, checkGuide, checkWiring, describe, partsList, partSvg, resistorBands, stepSvg, themes, type Guide, type Part } from './index';
 
@@ -34,9 +35,15 @@ test('a part draws itself without leaking markup from its label', () => {
   expect(partSvg({ kind: 'led', color: 'red' })).toContain('light-dark(');
 });
 
-test('the demo guide goes together and every step draws', () => {
-  expect(checkGuide(afterglow)).toEqual([]);
-  afterglow.steps.forEach((_, i) => expect(stepSvg(afterglow, i)).not.toMatch(/NaN|undefined/));
+test('the demo guides go together and every step draws', () => {
+  for (const guide of [afterglow, lamp]) {
+    expect(checkGuide(guide)).toEqual([]);
+    guide.steps.forEach((_, i) => expect(stepSvg(guide, i)).not.toMatch(/NaN|undefined|Infinity/));
+  }
+  expect(checkWiring(lamp, [
+    ['U1.5V', 'C1.+', '@Ring 5V'], ['U1.GND', 'C1.-', 'E1.C', 'E1.SW1', '@Ring GND'], ['U1.D6', 'R1.1'], ['R1.2', '@Ring DI'],
+    ['U1.D1', 'E1.B'], ['U1.D2', 'E1.A'], ['U1.D3', 'E1.SW2'],
+  ])).toEqual([]);
   expect(() => stepSvg(afterglow, 99)).toThrow(RangeError);
   expect(partsList(afterglow).find((p) => describe(p.part) === 'red jumper wire')?.quantity).toBe(2);
 });
@@ -128,4 +135,19 @@ test('a module with uneven pin rows is centred between them', () => {
   const at = [[0, 0], [0, 1], [0, 2], [6, 2], [6, 0]].map(([x, y]) => ({ x: x! * 2.54, y: y! * 2.54 }));
   const { x, w } = footprint({ kind: 'module', name: 'EC11 encoder' }, at).boxes[0]!;
   expect(x + w / 2).toBeCloseTo(3 * 2.54);
+});
+
+test('wires run to pads on devices', () => {
+  const wire = (...holes: string[]) => ({ part: { kind: 'wire', color: 'red' } as Part, holes });
+  const guide = (devices: Guide['devices'], ...add: ReturnType<typeof wire>[]): Guide => ({ ...perf(add), devices });
+  const ring = { id: 'Ring', kind: 'led-ring' } as const;
+  const good = guide([ring, { id: 'Ring B', kind: 'led-ring' }], wire('a3', '@Ring DI'), wire('@Ring DO', '@Ring B DI'));
+  expect(checkGuide(good)).toEqual([]);
+  expect(checkWiring(good, [['@Ring DO', '@Ring B DI'], ['@Ring DI']])).toEqual([]);
+  expect(stepSvg(good, 0)).not.toMatch(/NaN|undefined|Infinity/);
+  expect(checkGuide(guide([ring], wire('a3', '@Ring DIN'))).join()).toContain('it has 5V, GND, DI, DO');
+  expect(checkGuide(guide([ring], wire('a3', '@Uno D9')))).toEqual(['Ring is listed as a device but nothing is wired to it']);
+  expect(checkGuide(guide([ring], wire('@Ring DO', '@Uno D9'))).join()).toContain('unless both are pads');
+  // Labels for things that aren't listed still work.
+  expect(stepSvg(guide([ring], wire('a3', '@Ring DI'), wire('a9', '@Uno D9')), 0)).toContain('>Uno D9<');
 });

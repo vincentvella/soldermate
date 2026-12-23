@@ -1,17 +1,23 @@
 import { holesAlong, ROWS, surface, type Board, type Surface } from './board.js';
+import { arrange, depth, drawDevice, drawWiring, findPad, padNames, type Arrangement, type Device, type Wiring } from './devices.js';
 import { describe, drawPart, escape, footprint, n, pinNames, PITCH, svg, themes, type Box, type DrawOptions, type Part, type Point } from './draw.js';
 import { fitModule, MODULES } from './modules.js';
 
-/** Give holes in the part's pin order. One end of a wire can instead be off the board: "@" and a label, like "@Uno D9". */
+/** Give holes in the part's pin order. One end of a wire can instead be off the board: "@" and a
+ * label, like "@Uno D9". When the label is a device's id and pad, the wire runs to a drawing of it, and may join two devices. */
 export type Placement = { part: Part; holes: string[]; /** Names the part for `checkWiring`, like "R1". */ id?: string };
 /** On a perfboard a step works on one side: parts and wires on top, or traces and `under` wires beneath. */
 export type Step = { text: string; add?: Placement[] };
 /** The work on one board. A project with two boards is two guides. */
-export type Guide = { title: string; /** A half-size breadboard when left out. */ board?: Board; steps: Step[] };
+export type Guide = { title: string; /** A half-size breadboard when left out. */ board?: Board; /** What the board is wired to. */ devices?: Device[]; steps: Step[] };
 
 const isOffBoard = (name: string) => /^@\S/.test(name);
 const isUnder = (part: Part) => part.kind === 'trace' || (part.kind === 'wire' && part.under === true);
-const leavesDown = (board: Surface, hole: Point) => hole.y > (board.top + board.bottom) / 2;
+const wiring = (placed: Placement[]): Wiring[] => placed.flatMap(({ part, holes }) => (part.kind === 'wire' && holes.some(isOffBoard) ? [{ color: part.color, ends: holes }] : []));
+const layout = (guide: Guide, board: Surface) => arrange(board, guide.devices ?? [], wiring(placements(guide)));
+/** Whether a wire to this label leaves over the bottom edge: towards its device, or by the nearest way. */
+const leavesDown = (guide: Guide, board: Surface, { spots }: Arrangement, hole: Point, label: string) =>
+  spots.get(findPad(guide.devices ?? [], label)?.device.id ?? '')?.down ?? hole.y > (board.top + board.bottom) / 2;
 const placements = (guide: Guide) => guide.steps.flatMap((s) => s.add ?? []);
 
 /** Why the part can't physically sit in these holes, or null. */
@@ -50,7 +56,14 @@ const overlap = (a: Box, b: Box) => Math.min(a.x + a.w - b.x, b.x + b.w - a.x, a
 export function checkGuide(guide: Guide): string[] {
   const board = surface(guide.board);
   const perf = guide.board?.kind === 'perfboard';
+  const devices = guide.devices ?? [];
+  const arrangement = layout(guide, board);
   const problems: string[] = [];
+  const reached = new Set(placements(guide).flatMap((p) => p.holes).map((name) => findPad(devices, name)?.device.id));
+  devices.forEach(({ id }, i) => {
+    if (devices.findIndex((d) => d.id === id) !== i) problems.push(`Two devices are called ${id}`);
+    if (!reached.has(id)) problems.push(`${id} is listed as a device but nothing is wired to it`);
+  });
   const taken = new Map<string, string>();
   const exits = new Map<string, string>();
   const bodies: { what: string; boxes: Box[]; raised: boolean; pins: Point[] }[] = [];
@@ -64,7 +77,12 @@ export function checkGuide(guide: Guide): string[] {
       if (under && !perf) problems.push(`${what} goes beneath the board, which only a perfboard allows`);
       if (part.kind === 'trace' ? holes.length < 2 : holes.length !== count) problems.push(`${what} needs ${count || 'at least 2'} holes, got ${holes.length}`);
       const offBoard = holes.filter(isOffBoard);
-      if (offBoard.length && (part.kind !== 'wire' || under || offBoard.length > 1)) problems.push(`${what} must be on the board; only one end of a wire on the parts side can be off it`);
+      const pads = offBoard.map((name) => findPad(devices, name));
+      pads.forEach((found) => {
+        if (found && !found.pad) problems.push(`${what}: ${found.device.id} has no such pad as ${offBoard[pads.indexOf(found)]}; it has ${padNames(found.device).join(', ')}`);
+      });
+      const loose = offBoard.length > 1 && !pads.every(Boolean);
+      if (offBoard.length && (part.kind !== 'wire' || under || loose)) problems.push(`${what} must be on the board; only one end of a wire on the parts side can be off it, unless both are pads of listed devices`);
       const nets = new Set<string>();
       const pins: Point[] = [];
       for (const name of holes) {
@@ -81,7 +99,7 @@ export function checkGuide(guide: Guide): string[] {
         if (nets.has(hole.net)) problems.push(`${what} has two pins in the same connected row (${name})`);
         nets.add(hole.net);
         if (offBoard.length) {
-          const exit = `${leavesDown(board, hole) ? 'bottom' : 'top'} edge at column ${Math.round(hole.x / PITCH)}`;
+          const exit = `${leavesDown(guide, board, arrangement, hole, offBoard[0]!) ? 'bottom' : 'top'} edge at column ${Math.round(hole.x / PITCH)}`;
           if (exits.has(exit)) problems.push(`${what} to ${offBoard[0]} leaves over the ${exit}, where the wire to ${exits.get(exit)} already does; use another column`);
           else exits.set(exit, offBoard[0]!);
         }
@@ -154,6 +172,7 @@ export function checkWiring(guide: Guide, nets: string[][]): string[] {
 /**
  * The board as it looks after a step (counting from 0): this step's parts solid with their holes ringed, earlier ones faded.
  * An underside step is drawn turned over, left to right, with the parts on the far side showing through faintly.
+ * Devices appear from the step that first wires them.
  */
 export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scale = 10 }: DrawOptions = {}): string {
   const step = guide.steps[index];
@@ -162,7 +181,9 @@ export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scal
   const view = guide.board?.kind === 'perfboard' ? 'above' : 'front';
   const add = step.add ?? [];
   const flipped = add.length > 0 && add.every((p) => isUnder(p.part));
-  const labels = placements(guide).flatMap((p) => p.holes).filter(isOffBoard);
+  const devices = guide.devices ?? [];
+  const arrangement = layout(guide, board);
+  const labels = placements(guide).flatMap((p) => p.holes).filter((name) => isOffBoard(name) && (flipped || !findPad(devices, name)?.pad));
   const margin = labels.length ? Math.max(...labels.map((l) => l.length)) * 0.85 + 2 : 0;
   const place = ({ part, holes }: Placement) => {
     const label = holes.find(isOffBoard);
@@ -171,9 +192,12 @@ export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scal
       if (!hole) throw new RangeError(`No hole ${name} on the board`);
       return { x: flipped ? board.width - hole.x : hole.x, y: hole.y };
     });
-    if (label && part.kind === 'wire' && pins[0]) {
+    if (label && part.kind === 'wire') {
+      const run = !flipped && drawWiring(board, devices, arrangement, { color: part.color, ends: holes }, theme);
+      if (run) return { drawn: run, pins };
+      if (!pins[0]) return { drawn: '', pins }; // runs between two devices, out of sight here
       const [hole] = pins;
-      const down = leavesDown(board, hole);
+      const down = leavesDown(guide, board, arrangement, board.find(holes.find((name) => !isOffBoard(name))!)!, label);
       const y = down ? board.bottom + 1 : board.top - 1;
       const text = `<text transform="translate(${n(hole.x + 0.5)} ${n(y + (down ? 1 : -1))}) rotate(-90)" font-family="Helvetica, Arial, sans-serif" font-size="1.5" text-anchor="${down ? 'end' : 'start'}" fill="${theme.text}">${escape(label.slice(1))}</text>`;
       return { drawn: drawPart(part, [hole, { x: hole.x, y }], theme) + text, pins };
@@ -192,9 +216,15 @@ export function stepSvg(guide: Guide, index: number, { theme = themes.auto, scal
   const onTop = earlier.filter((p) => !isUnder(p.part));
   const beneath = earlier.filter((p) => isUnder(p.part));
   const joints = () => onTop.flatMap((p) => place(p).pins).map((p) => `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="0.8" fill="#d3d7db" stroke="${theme.outline}" stroke-width="0.15"/>`).join('');
+  const wiredBy = (list: Placement[]) => new Set(list.flatMap((p) => p.holes).flatMap((name) => findPad(devices, name)?.device.id ?? []));
+  const [known, fresh] = [wiredBy(earlier), wiredBy(add)];
+  const shown = flipped ? [] : [...arrangement.spots.values()].filter(({ device }) => known.has(device.id) || fresh.has(device.id));
+  const around = shown.map((spot) => `<g${add.length && !fresh.has(spot.device.id) ? ' opacity="0.45"' : ''}>${drawDevice(board, spot, theme)}</g>`).join('');
+  const room = (down: boolean) => Math.max(margin, ...shown.filter((spot) => spot.down === down).map(depth));
+  const [left, right] = shown.length ? [arrangement.left, arrangement.right] : [0, board.width];
   const body = flipped ? draw(onTop, 0.3) + draw(beneath, 0.6) + draw(add, 1) + joints() : draw(onTop, faded) + draw(add, 1);
-  return svg(-0.2, board.top - 0.2 - margin, board.width + 0.4, board.bottom - board.top + 0.4 + 2 * margin, scale,
-    `${guide.title}, step ${index + 1}${flipped ? ', underside' : ''}: ${step.text}`, board.draw(theme, flipped) + body + rings);
+  return svg(left - 0.2, board.top - 0.2 - room(false), right - left + 0.4, board.bottom - board.top + 0.4 + room(false) + room(true), scale,
+    `${guide.title}, step ${index + 1}${flipped ? ', underside' : ''}: ${step.text}`, board.draw(theme, flipped) + around + body + rings);
 }
 
 /** Everything the guide uses, counted, for the "you will need" page. */

@@ -58,6 +58,18 @@ const guide = {
 
 A `trace` is bare, so it joins every hole it passes. A `wire` with `under: true` is insulated and joins only its ends. On perfboard, parts are drawn from above at their real size, and `checkGuide` also reports bodies that collide.
 
+### Wiring
+
+List what the board is wired to, and wires run to its pads: `@`, the device's `id`, then the pad.
+
+```ts
+devices: [{ id: 'Ring', kind: 'led-ring' }, { id: 'Pump', kind: 'other', name: 'Water pump', pads: ['+', '-'] }],
+// in a step
+{ part: { kind: 'wire', color: 'yellow' }, holes: ['a8', '@Ring DI'] },
+```
+
+Kinds: `led-ring`, `servo`, `toggle-switch`, `panel-button`, `battery-holder` and `other`; `padNames(device)` lists the pads. A wire can also join two devices. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
+
 ## Themes
 
 The default, `themes.auto`, follows the page's CSS `color-scheme`. Parts keep their real colours; leads, outlines and the board change.

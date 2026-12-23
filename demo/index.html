@@ -14,7 +14,7 @@
       button:disabled { opacity: 0.4; }
       .schemes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
       .tray { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
-      #step svg { width: 100%; height: auto; display: block; }
+      #step svg { width: 100%; height: auto; max-height: 80vh; display: block; }
       #text { min-height: 4.5em; max-width: 65ch; }
       #need { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 28px; }
       #need li { display: flex; gap: 10px; align-items: center; color: var(--quiet); }
@@ -32,6 +32,7 @@
       <div class="tray" style="color-scheme: dark"></div>
     </div>
     <h2 id="title"></h2>
+    <p><label>Guide <select id="guide"></select></label></p>
     <ul id="need"></ul>
     <div id="step"></div>
     <div class="bar">

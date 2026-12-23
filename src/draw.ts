@@ -56,8 +56,11 @@ const isGlass = (name: string) => /1N4148|1N914|zener/i.test(name);
 
 const line = (a: Point, b: Point, color: string, width: number) =>
   `<path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`;
+/** A wire along any path. */
+export const cable = (d: string, color: WireColor, theme: Theme) =>
+  [[theme.outline, 1.1], [WIRES[color], 0.85]].map(([stroke, w]) => `<path d="${d}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`).join('');
 /** Text centred on a point, shrunk to fit `width`. */
-const label = (s: string, x: number, y: number, size: number, width: number, fill: string, turn = '') => {
+export const label = (s: string, x: number, y: number, size: number, width: number, fill: string, turn = '') => {
   const fit = Math.min(size, width / (s.length * 0.62));
   return `<text x="${n(x)}" y="${n(y + fit * 0.35)}" font-family="Helvetica, Arial, sans-serif" font-size="${n(fit)}" text-anchor="middle" fill="${fill}"${turn}>${escape(s)}</text>`;
 };
