@@ -1,0 +1,23 @@
+{
+  "name": "small-parts",
+  "version": "0.0.0",
+  "description": "Draw small electronic parts, and step-by-step breadboard guides, as SVG in light and dark.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "dev": "bun demo/index.html",
+    "test": "bun test",
+    "build": "tsc",
+    "prepublishOnly": "bun test && tsc"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
