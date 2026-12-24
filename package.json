@@ -1,5 +1,5 @@
 {
-  "name": "@vvella/sprue",
+  "name": "sprue-parts",
   "version": "0.7.2",
   "description": "React components that draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
@@ -17,9 +17,6 @@
       "types": "./dist/static.d.ts",
       "default": "./dist/static.js"
     }
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "files": [
     "dist"
