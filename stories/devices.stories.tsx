@@ -38,5 +38,5 @@ export const ArduinoUno: Story = { name: 'arduino-uno', args: device('arduino-un
 export const RaspberryPi: Story = { name: 'raspberry-pi', args: device('raspberry-pi') };
 export const PiTouchscreen: Story = { name: 'pi-touchscreen', args: device('pi-touchscreen') };
 
-/** Anything sprue has no drawing for: a plain box with the pads you name. */
+/** Anything soldermate has no drawing for: a plain box with the pads you name. */
 export const Other: Story = { name: 'other', args: { device: { id: 'Pump', kind: 'other', name: 'Water pump', pads: ['+', '-'] } } };

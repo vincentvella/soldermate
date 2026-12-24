@@ -8,7 +8,7 @@ import * as parts from './parts.stories';
 
 const args = (file: object) => Object.entries(file).flatMap(([name, story]) => (name === 'default' ? [] : [story.args]));
 
-test('everything sprue can draw has a story', () => {
+test('everything soldermate can draw has a story', () => {
   const kinds = new Set(args(parts).map((a) => a.kind));
   // A module has its own page, and a trace only exists beneath a board.
   expect(Object.keys(PARTS).filter((kind) => !kinds.has(kind))).toEqual(['module', 'trace']);

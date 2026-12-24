@@ -1,13 +1,13 @@
-# sprue
+# soldermate
 
 React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark. See them all in the [Storybook](https://sprue-self.vercel.app).
 
 ```sh
-npm install sprue-parts
+npm install soldermate
 ```
 
 ```tsx
-import { GuideStep, Part } from 'sprue-parts';
+import { GuideStep, Part } from 'soldermate';
 
 <Part kind="resistor" value="4k7" tolerance={5} /> // yellow, violet, red, gold
 <Part kind="ceramic" value="100nF" /> // marked 104
@@ -24,7 +24,7 @@ Sellers put a breakout's pins in different orders, so copy the names printed on 
 
 On the web the components have no state or hooks, so they work in server components too.
 
-For a file, a server or a test, `sprue-parts/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
+For a file, a server or a test, `soldermate/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
 ## Guides
 
@@ -39,7 +39,7 @@ const guide = {
   ],
 };
 
-import { checkGuide } from 'sprue-parts';
+import { checkGuide } from 'soldermate';
 
 checkGuide(guide); // [] or sentences: missing holes, holes used twice, parts shorted by the board
 ```
@@ -129,7 +129,7 @@ Types, checks, the parts list and the model's instructions all read from those l
 
 ## Develop
 
-`bun run dev` starts Storybook, with a story for everything sprue can draw (a test checks that), `bun test` runs the tests, `bun run build` writes `dist`.
+`bun run dev` starts Storybook, with a story for everything soldermate can draw (a test checks that), `bun test` runs the tests, `bun run build` writes `dist`.
 
 To release, bump `version` in `package.json` and push to `main`: GitHub runs the checks and publishes it to npm. Other pushes only run the checks.
 

@@ -1,11 +1,11 @@
 {
-  "name": "sprue-parts",
+  "name": "soldermate",
   "version": "0.7.2",
   "description": "React components that draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vincentvella/sprue.git"
+    "url": "git+https://github.com/vincentvella/soldermate.git"
   },
   "type": "module",
   "sideEffects": false,
