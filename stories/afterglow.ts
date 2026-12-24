@@ -1,4 +1,4 @@
-import type { Guide } from '../src/index';
+import type { Guide } from '../src/index.js';
 
 // Tapping the wire charges the capacitor, which then feeds the transistor's base until it runs down.
 export const afterglow: Guide = {

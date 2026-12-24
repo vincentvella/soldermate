@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { afterglow } from '../demo/afterglow';
-import { lamp } from '../demo/lamp';
+import { afterglow } from '../stories/afterglow';
+import { lamp } from '../stories/lamp';
 import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
 import { partSvg, stepSvg } from './static';
 

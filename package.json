@@ -18,17 +18,24 @@
     "dist"
   ],
   "scripts": {
-    "dev": "bun demo/index.html",
+    "dev": "storybook dev -p 6006 --no-open",
     "test": "bun test",
     "build": "tsc",
-    "prepublishOnly": "bun test && tsc"
+    "prepublishOnly": "bun test && tsc",
+    "typecheck": "tsc --noEmit && tsc -p stories",
+    "build-storybook": "storybook build"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "^11.1.0",
+    "@storybook/react-vite": "^11.1.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "typescript": "^7.1.2"
+    "storybook": "^11.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "imports": {
     "#svg": {

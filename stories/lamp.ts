@@ -1,4 +1,4 @@
-import type { Guide, PartData as Part } from '../src/index';
+import type { Guide, PartData as Part } from '../src/index.js';
 
 const trace = (...holes: string[]) => ({ part: { kind: 'trace' } as Part, holes });
 

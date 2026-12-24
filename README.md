@@ -129,6 +129,6 @@ Types, checks, the parts list and the model's instructions all read from those l
 
 ## Develop
 
-`bun run dev` opens the demo, `bun test` runs the tests, `bun run build` writes `dist`.
+`bun run dev` starts Storybook, with a story for everything sprue can draw (a test checks that), `bun test` runs the tests, `bun run build` writes `dist`.
 
 The resistor's body outline comes from [wokwi-elements](https://github.com/wokwi/wokwi-elements) (MIT).

@@ -1,0 +1,3 @@
+/* The drawings follow the page's color scheme, so the page behind them must too. */
+:root { color-scheme: light dark; }
+body.sb-show-main, .docs-story { background: light-dark(#fffdf9, #181513) !important; color: light-dark(#211d19, #eee8e1); font: 16px/1.5 system-ui, sans-serif; }
