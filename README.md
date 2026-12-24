@@ -1,6 +1,10 @@
 # sprue
 
-React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark.
+React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark. See them all in the [Storybook](https://sprue-self.vercel.app).
+
+```sh
+npm install sprue
+```
 
 ```tsx
 import { GuideStep, Part } from 'sprue';
@@ -18,7 +22,7 @@ Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `polyfuse`, `led`, `rgb-l
 
 Sellers put a breakout's pins in different orders, so copy the names printed on yours.
 
-The components have no state or hooks, so they work in server components too.
+On the web the components have no state or hooks, so they work in server components too.
 
 For a file, a server or a test, `sprue/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
@@ -126,5 +130,7 @@ Types, checks, the parts list and the model's instructions all read from those l
 ## Develop
 
 `bun run dev` starts Storybook, with a story for everything sprue can draw (a test checks that), `bun test` runs the tests, `bun run build` writes `dist`.
+
+To release, bump `version` in `package.json` and push to `main`: GitHub runs the checks and publishes it to npm. Other pushes only run the checks.
 
 The resistor's body outline comes from [wokwi-elements](https://github.com/wokwi/wokwi-elements) (MIT).
