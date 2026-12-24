@@ -1,6 +1,6 @@
 # soldermate
 
-React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark. See them all in the [Storybook](https://sprue-self.vercel.app).
+React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark. See them all in the [Storybook](https://soldermate.vercel.app).
 
 ```sh
 npm install soldermate
