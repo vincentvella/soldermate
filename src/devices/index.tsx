@@ -12,7 +12,8 @@ import { kd2Button } from './kd2-button.js';
 import { keypad4x4 } from './keypad-4x4.js';
 import { lcd1602 } from './lcd-1602.js';
 import { ledRing } from './led-ring.js';
-import { addressableStrip, ledStrip } from './led-strip.js';
+import { addressableStrip, backupStrip, ledStrip } from './led-strip.js';
+import { leverConnector } from './lever-connector.js';
 import { lipoBattery } from './lipo-battery.js';
 import { lipoCharger } from './lipo-charger.js';
 import { litButton } from './lit-button.js';
@@ -46,6 +47,8 @@ export const DEVICES = {
   potentiometer,
   'led-strip': ledStrip,
   'addressable-strip': addressableStrip,
+  'addressable-strip-bi': backupStrip,
+  'lever-connector': leverConnector,
   'prewired-led': prewiredLed,
   fan,
   'keypad-4x4': keypad4x4,

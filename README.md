@@ -92,7 +92,7 @@ devices: [{ id: 'Ring', kind: 'led-ring' }, { id: 'Pump', kind: 'other', name: '
 { part: { kind: 'wire', color: 'yellow' }, holes: ['a8', '@Ring DI'] },
 ```
 
-The kinds are in `DEVICES` (rings, strips, servos, switches, batteries, a LiPo charger, an Arduino Uno and more), plus `other` for a plain box. `<Device device={…} />` draws one alone, and `padNames(device)` lists the pads. A wire can also join two devices. To screw or plug a wire onto a `connector`, give it the same hole as the pin. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
+The kinds are in `DEVICES` (rings, strips, lever connectors, servos, switches, batteries, a LiPo charger, an Arduino Uno and more), plus `other` for a plain box. `<Device device={…} />` draws one alone, and `padNames(device)` lists the pads. A wire can also join two devices. To screw or plug a wire onto a `connector`, give it the same hole as the pin. Devices are not to scale, and pads may sit elsewhere on yours, so go by the printed names. A label that matches no device is written at the board's edge.
 
 ## Having a model write the guide
 

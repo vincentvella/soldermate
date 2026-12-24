@@ -1,16 +1,29 @@
-import type { Surface } from '../boards/index.js';
+import { isSoldered, type Surface } from '../boards/index.js';
 import { deviceDefinition, findPad, type Device } from '../devices/index.js';
 import { n, PITCH, type Point } from '../geometry.js';
+import { definition } from '../parts/index.js';
 import { placements, wiring, type Guide } from './model.js';
 
 /** Room for wires to fan out between the board and the devices. */
 const CHANNEL = 15;
-export type Spot = { device: Device; x: number; down: boolean };
-export type Arrangement = { spots: Map<string, Spot>; left: number; right: number };
+export type Spot = { device: Device; x: number; down: boolean; /** From the board's edge to the device. */ gap: number };
+export type Arrangement = { spots: Map<string, Spot>; left: number; right: number; /** How far parts drawn standing reach past the board's top edge. */ rise: number };
+
+/** On a breadboard parts are drawn standing up from their legs, so a tall one near the top edge reaches past it. */
+function riseOf(board: Surface, guide: Guide): number {
+  if (isSoldered(guide.board)) return 0; // drawn from above
+  return Math.max(0, ...placements(guide).flatMap(({ part, holes }) => {
+    const ys = holes.flatMap((name) => board.find(name)?.y ?? []);
+    if (part.kind === 'wire' || !ys.length) return [];
+    const { pins, view } = definition(part).loose(part);
+    return [board.top - (Math.min(...ys) + view.y - Math.min(...pins.map((p) => p.y)))];
+  }));
+}
 
 /** Puts each device beside the long edge most of its wires are nearest, in an order that keeps those wires short. */
 export function arrange(board: Surface, guide: Guide): Arrangement {
   const devices = guide.devices ?? [];
+  const rise = riseOf(board, guide);
   const middle = (board.top + board.bottom) / 2;
   const group = new Map(devices.map((d) => [d.id, d.id]));
   const reach = new Map(devices.map((d) => [d.id, [] as Point[]]));
@@ -43,20 +56,20 @@ export function arrange(board: Surface, guide: Guide): Arrangement {
     const shift = row.reduce((sum, r, i) => sum + r.at - (xs[i]! + r.width / 2), 0) / row.length;
     row.forEach(({ device, width }, i) => {
       const x = xs[i]! + shift;
-      spots.set(device.id, { device, x, down });
+      spots.set(device.id, { device, x, down, gap: CHANNEL + (down ? 0 : rise) });
       left = Math.min(left, x);
       right = Math.max(right, x + width);
     });
   }
-  return { spots, left, right };
+  return { spots, left, right, rise };
 }
 
 /** Where a point on a device lands beside the board. Above it the device is turned half round, not mirrored: its pin order is real. */
 export const beside = (board: Surface, spot: Spot, p: Point): Point =>
-  spot.down ? { x: spot.x + p.x, y: board.bottom + CHANNEL + p.y } : { x: spot.x + deviceDefinition(spot.device).size[0] - p.x, y: board.top - CHANNEL - p.y };
+  spot.down ? { x: spot.x + p.x, y: board.bottom + spot.gap + p.y } : { x: spot.x + deviceDefinition(spot.device).size[0] - p.x, y: board.top - spot.gap - p.y };
 
 /** How far the drawing reaches past the board's edge on this device's side. */
-export const depth = (spot: Spot) => CHANNEL + deviceDefinition(spot.device).size[1] + 4;
+export const depth = (spot: Spot) => spot.gap + deviceDefinition(spot.device).size[1] + 4;
 
 /** Whether a wire to this label leaves over the bottom edge: towards its device, or by the nearest way. */
 export const leavesDown = (guide: Guide, board: Surface, { spots }: Arrangement, hole: Point, label: string) =>

@@ -277,7 +277,7 @@ test('a breakout takes its pins from its own printed names', () => {
 
 test('controllers plug in across the gap where the prompt says', () => {
   const lines = [...guidePrompt({ kind: 'breadboard' }).matchAll(/^  "([^"]+)".*?: ([a-j])1 to [a-j](\d+) are .*?; then ([a-j])1 to/gm)];
-  expect(lines.map((l) => l[1])).toEqual(['XIAO ESP32C6', 'Raspberry Pi Pico', 'Arduino Nano', 'ESP32 DevKitC', 'Pro Micro', 'nice!nano']);
+  expect(lines.map((l) => l[1])).toEqual(['XIAO ESP32C6', 'Raspberry Pi Pico', 'Arduino Nano', 'ESP32 DevKitC', 'Pro Micro', 'Elite-C', 'nice!nano']);
   for (const [, name, low, count, high] of lines) {
     const holes = [low!, high!].flatMap((row) => Array.from({ length: Number(count) }, (_, i) => `${row}${i + 1}`));
     expect(checkGuide(build({ part: { kind: 'module', name: name as ModuleName }, holes }))).toEqual([]);
@@ -314,6 +314,29 @@ test('a converter joins its own IN- and OUT-', () => {
   expect(checkGuide(guide)).toEqual([]);
   expect(checkWiring(guide, [['@Boost IN-', '@Boost OUT-'], ['@Boost IN+']])).toEqual([]);
   expect(checkWiring(guide, [['@Boost IN-'], ['@Boost OUT-'], ['@Boost IN+']])[0]).toContain('should be separate');
+});
+
+test('a lever connector joins its wires, and a strip its two ends', () => {
+  const wire = (...holes: string[]) => ({ part: { kind: 'wire', color: 'red' } as Part, holes });
+  const guide: Guide = {
+    ...build(wire('bottom+5', '@Plus 1'), wire('@USB 5V', '@Plus 2'), wire('@Strip V+', '@Plus 3'), wire('@Strip END V+', '@Plus 4'), wire('bottom-7', '@USB GND'), wire('bottom-9', '@Strip END GND')),
+    devices: [{ id: 'Plus', kind: 'lever-connector' }, { id: 'USB', kind: 'usb-cable' }, { id: 'Strip', kind: 'addressable-strip' }],
+  };
+  expect(checkGuide(guide)).toEqual([]);
+  const plus = ['@USB 5V', '@Strip V+', '@Strip END V+', '@Plus 1', '@Plus 2', '@Plus 3', '@Plus 4'];
+  expect(checkWiring(guide, [plus, ['@USB GND', '@Strip END GND']])).toEqual([]);
+  expect(checkWiring(guide, [plus.slice(1), ['@USB 5V'], ['@USB GND', '@Strip END GND']]).join()).toContain('should be separate');
+});
+
+test('a tall part in the top rail is drawn whole, clear of the devices above', () => {
+  const can = { part: { kind: 'electrolytic', value: '1000µF 16V', diameter: 10, height: 16 } as Part, holes: ['top+18', 'top-16'] };
+  const lead = { part: { kind: 'wire', color: 'red' } as Part, holes: ['top+4', '@USB 5V'] };
+  const top = (guide: Guide) => Number(stepSvg(guide, 0).match(/viewBox="[-\d.]+ ([-\d.]+)/)![1]);
+  const canTop = (guide: Guide) => Math.min(...[...stepSvg(guide, 0).matchAll(/<rect x="[-\d.]+" y="([-\d.]+)" width="10" height="16"/g)].map((m) => Number(m[1])));
+  expect(canTop(build(can))).toBeGreaterThan(top(build(can)));
+  const withUsb = (...add: Parameters<typeof build>): Guide => ({ ...build(...add), devices: [{ id: 'USB', kind: 'usb-cable' }] });
+  expect(top(withUsb(lead, can))).toBeLessThan(top(withUsb(lead)) - 10);
+  expect(top(build({ part: resistor, holes: ['a4', 'a10'] }))).toBe(top(build({ part: resistor, holes: ['c4', 'c10'] })));
 });
 
 test('an underside step lists each run and where to solder it', () => {

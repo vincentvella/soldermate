@@ -138,7 +138,7 @@ export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 
   // Room around the board for devices, and for labels that aren't drawn as one.
   const labels = placements(guide).flatMap((p) => p.holes).filter((name) => isOffBoard(name) && (flipped || !findPad(devices, name)?.pad));
   const margin = labels.length ? Math.max(...labels.map((l) => l.length)) * 0.85 + 2 : 0;
-  const room = (down: boolean) => Math.max(margin, ...shown.filter((spot) => spot.down === down).map(depth));
+  const room = (down: boolean) => Math.max(margin, down ? 0 : arrangement.rise, ...shown.filter((spot) => spot.down === down).map(depth));
   const [left, right] = shown.length ? [arrangement.left, arrangement.right] : [0, board.width];
   const view = { x: left - 0.2, y: board.top - 0.2 - room(false), w: right - left + 0.4, h: board.bottom - board.top + 0.4 + room(false) + room(true) };
 

@@ -4,7 +4,7 @@ import { row } from './pads.js';
 
 export const voltageConverter: DeviceDefinition = {
   pads: row(['IN+', 'IN-', 'OUT-', 'OUT+'], 5, 9, 2),
-  joined: ['IN-', 'OUT-'],
+  joined: [['IN-', 'OUT-']],
   size: [37, 26],
   names: 5.4,
   ink: '#ffffff',

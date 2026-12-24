@@ -3,7 +3,7 @@ import type { ModuleDefinition } from './define.js';
 import { ec11Encoder } from './ec11-encoder.js';
 import { esp32DevKitC } from './esp32-devkitc.js';
 import { pico } from './pico.js';
-import { niceNano, proMicro } from './pro-micro.js';
+import { eliteC, niceNano, proMicro } from './pro-micro.js';
 import { rv09Potentiometer } from './rv09-potentiometer.js';
 import { xiao, xiaoEsp32c6 } from './xiao-esp32c6.js';
 
@@ -22,6 +22,7 @@ export const MODULES = {
   'Arduino Nano': arduinoNano,
   'ESP32 DevKitC': esp32DevKitC,
   'Pro Micro': proMicro,
+  'Elite-C': eliteC,
   'nice!nano': niceNano,
   'EC11 encoder': ec11Encoder,
   'RV09 potentiometer': rv09Potentiometer,

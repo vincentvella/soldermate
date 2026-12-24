@@ -106,8 +106,7 @@ export function checkWiring(guide: Guide, nets: string[][]): string[] {
     });
   }
   for (const device of guide.devices ?? []) {
-    const [first, ...rest] = deviceDefinition(device).joined ?? [];
-    for (const pad of rest) parent.set(root(`@${device.id} ${pad}`), root(`@${device.id} ${first}`));
+    for (const [first, ...rest] of deviceDefinition(device).joined ?? []) for (const pad of rest) parent.set(root(`@${device.id} ${pad}`), root(`@${device.id} ${first}`));
   }
   const problems: string[] = [];
   const claimed = new Map<string, string[]>();
