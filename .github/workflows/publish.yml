@@ -1,7 +1,7 @@
 name: Publish
 
 # Checks every push to main, and publishes to npm when package.json has a version npm doesn't.
-# npm trusts this file by name (npm trust list sprue), so renaming it stops publishing.
+# npm trusts this file by name (npm trust list @vvella/sprue), so renaming it stops publishing.
 on:
   push:
     branches: [main]
@@ -29,8 +29,8 @@ jobs:
       - name: Publish if the version is new
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ -n "$(npm view "sprue@$version" version 2>/dev/null)" ]; then
-            echo "sprue $version is already on npm"
+          if [ -n "$(npm view "@vvella/sprue@$version" version 2>/dev/null)" ]; then
+            echo "@vvella/sprue $version is already on npm"
           else
             npm publish
           fi

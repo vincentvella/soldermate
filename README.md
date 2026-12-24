@@ -3,11 +3,11 @@
 React components that draw electronic parts and build guides, like a model kit: loose parts, then numbered steps. In light and dark. See them all in the [Storybook](https://sprue-self.vercel.app).
 
 ```sh
-npm install sprue
+npm install @vvella/sprue
 ```
 
 ```tsx
-import { GuideStep, Part } from 'sprue';
+import { GuideStep, Part } from '@vvella/sprue';
 
 <Part kind="resistor" value="4k7" tolerance={5} /> // yellow, violet, red, gold
 <Part kind="ceramic" value="100nF" /> // marked 104
@@ -24,7 +24,7 @@ Sellers put a breakout's pins in different orders, so copy the names printed on 
 
 On the web the components have no state or hooks, so they work in server components too.
 
-For a file, a server or a test, `sprue/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
+For a file, a server or a test, `@vvella/sprue/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
 ## Guides
 
@@ -39,7 +39,7 @@ const guide = {
   ],
 };
 
-import { checkGuide } from 'sprue';
+import { checkGuide } from '@vvella/sprue';
 
 checkGuide(guide); // [] or sentences: missing holes, holes used twice, parts shorted by the board
 ```
