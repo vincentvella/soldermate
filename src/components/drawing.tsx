@@ -4,7 +4,7 @@ import { Svg } from '#svg';
 import { n, type Box } from '../geometry.js';
 import type { Theme } from '../theme.js';
 
-export type DrawingOptions = { /** Follows the page's color scheme when left out. */ theme?: Theme; /** Pixels per millimetre. */ scale?: number };
+export type DrawingOptions = { /** Follows the page's or phone's color scheme when left out. */ theme?: Theme; /** Pixels per millimetre. */ scale?: number };
 
 export function Drawing({ view, scale, title, children }: { view: Box; scale: number; title: string; children: ReactNode }) {
   return (

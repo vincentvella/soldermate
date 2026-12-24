@@ -1,8 +1,8 @@
-import { G } from '#svg';
+import { G, useTheme } from '#svg';
 import { deviceDefinition, type Device as DeviceData } from '../devices/index.js';
 import { n, type Point } from '../geometry.js';
 import { Label, Pad } from '../shapes.js';
-import { themes, type Theme } from '../theme.js';
+import type { Theme } from '../theme.js';
 import { Drawing, type DrawingOptions } from './drawing.js';
 
 type BodyProps = { device: DeviceData; theme: Theme; /** Where a point on the device goes in the drawing. */ at: (p: Point) => Point; upsideDown?: boolean };
@@ -29,11 +29,11 @@ export function DeviceBody({ device, theme, at, upsideDown }: BodyProps) {
 export type DeviceProps = { device: DeviceData } & DrawingOptions;
 
 /** Something that is wired to a board, on its own. */
-export function Device({ device, theme = themes.auto, scale = 4 }: DeviceProps) {
+export function Device({ device, theme, scale = 4 }: DeviceProps) {
   const [w, h] = deviceDefinition(device).size;
   return (
     <Drawing view={{ x: -7, y: -0.5, w: w + 14, h: h + 5 }} scale={scale} title={device.kind === 'other' ? device.name : device.id}>
-      <DeviceBody device={device} theme={theme} at={(p) => p} />
+      <DeviceBody device={device} theme={useTheme(theme)} at={(p) => p} />
     </Drawing>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Circle, G, Path, Text } from '#svg';
+import { Circle, G, Path, Text, useTheme } from '#svg';
 import { isSoldered, surface, type Surface } from '../boards/index.js';
 import { findPad } from '../devices/index.js';
 import { distance, middle, n, type Point } from '../geometry.js';
@@ -9,7 +9,7 @@ import { isOffBoard, isUnder, placements, type Guide, type Placement } from '../
 import { underside, type Join } from '../guide/underside.js';
 import { definition, describe, pinNames } from '../parts/index.js';
 import { Cable, Label } from '../shapes.js';
-import { themes, type Theme } from '../theme.js';
+import type { Theme } from '../theme.js';
 import { DeviceBody } from './device.js';
 import { Drawing, type DrawingOptions } from './drawing.js';
 
@@ -118,7 +118,8 @@ export type GuideStepProps = { guide: Guide; /** Counting from 0. */ step: numbe
  * numbered as in `underside`, and ringed where they are soldered.
  * Devices appear from the step that first wires them. A step that adds nothing shows the finished board.
  */
-export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 }: GuideStepProps) {
+export function GuideStep({ guide, step: index, theme: chosen, scale = 10 }: GuideStepProps) {
+  const theme = useTheme(chosen);
   const step = guide.steps[index];
   if (!step) throw new RangeError(`${guide.title} has no step ${index}`);
   const add = step.add ?? [];

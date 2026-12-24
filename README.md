@@ -108,11 +108,7 @@ const { guide, problems } = readGuide(reply, board);
 
 The default, `themes.auto`, follows the page's CSS `color-scheme`. Parts keep their real colours; leads, outlines and the board change.
 
-In React Native there is no CSS, so choose a theme. Drawing there goes through `react-native-svg`, which your app must have:
-
-```tsx
-<Part kind="led" color="red" theme={scheme === 'dark' ? themes.dark : themes.light} />
-```
+In React Native the default follows the phone's light/dark setting. In Expo, that needs `"userInterfaceStyle": "automatic"` in `app.json`; otherwise the app is always told "light". To choose one yourself, pass `theme={themes.light}` or `theme={themes.dark}`. Drawing there goes through `react-native-svg`, which your app must have.
 
 ## Add a component
 

@@ -18,10 +18,12 @@
       "peerDependencies": {
         "react": "^19.3.1",
         "react-dom": "",
+        "react-native": "*",
         "react-native-svg": ">=15",
       },
       "optionalPeers": [
         "react-dom",
+        "react-native",
         "react-native-svg",
       ],
     },
