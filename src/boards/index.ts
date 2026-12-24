@@ -21,14 +21,14 @@ export function surface(board: Board = { kind: 'breadboard' }): Surface {
   return board.kind === 'perfboard' ? perfboard(board.columns, board.rows) : protoboard(board.name);
 }
 
-/** Every hole a run through these corners passes over, or null when a leg of it isn't straight along a row or column. */
+/** Every hole a run through these corners passes over, in order, or null when a leg of it isn't straight along a row or column. */
 export function holesAlong(board: Surface, corners: string[]): string[] | null {
-  const passed = new Set(corners);
+  const passed = new Set(corners.slice(0, 1));
   for (let i = 1; i < corners.length; i++) {
     const [a, b] = [corners[i - 1]!, corners[i]!].map((name) => ({ row: name.charCodeAt(0), column: Number(name.slice(1)) })) as [Spot, Spot];
     if ((a.row !== b.row) === (a.column !== b.column)) return null;
     const steps = Math.abs(a.row - b.row) + Math.abs(a.column - b.column);
-    for (let s = 1; s < steps; s++) passed.add(String.fromCharCode(a.row + Math.sign(b.row - a.row) * s) + (a.column + Math.sign(b.column - a.column) * s));
+    for (let s = 1; s <= steps; s++) passed.add(String.fromCharCode(a.row + Math.sign(b.row - a.row) * s) + (a.column + Math.sign(b.column - a.column) * s));
   }
   return [...passed].every((name) => board.find(name)) ? [...passed] : null;
 }

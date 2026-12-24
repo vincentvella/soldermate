@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 
-import { Circle, G, Text } from '#svg';
+import { Circle, G, Path, Text } from '#svg';
 import { isSoldered, surface, type Surface } from '../boards/index.js';
 import { findPad } from '../devices/index.js';
-import { n, type Point } from '../geometry.js';
+import { distance, middle, n, type Point } from '../geometry.js';
 import { arrange, beside, depth, leavesDown, wirePath, type Arrangement } from '../guide/arrange.js';
 import { isOffBoard, isUnder, placements, type Guide, type Placement } from '../guide/model.js';
+import { underside, type Join } from '../guide/underside.js';
 import { definition, describe, pinNames } from '../parts/index.js';
-import { Cable } from '../shapes.js';
+import { Cable, Label } from '../shapes.js';
 import { themes, type Theme } from '../theme.js';
 import { DeviceBody } from './device.js';
 import { Drawing, type DrawingOptions } from './drawing.js';
@@ -64,11 +65,57 @@ function Dots({ list, scene, children }: { list: Placement[]; scene: Scene; chil
   return list.flatMap((p) => pinsOf(p, scene)).map((p, i) => <G key={i}>{children({ cx: n(p.x), cy: n(p.y) })}</G>);
 }
 
+/** Where each number goes: on its own run, away from solder joints, other runs and other numbers. */
+function badges(joins: Join[], scene: Scene): Point[] {
+  const at = (join: Join, names: string[]) => pinsOf({ ...join.placement, holes: names }, scene);
+  const joints = joins.flatMap((join) => at(join, join.solder));
+  const placed: Point[] = [];
+  for (const join of joins) {
+    const holes = at(join, join.path);
+    const others = joins.filter((other) => other !== join).flatMap((other) => at(other, other.path));
+    const near = (p: Point, points: Point[]) => Math.min(2, ...points.map((q) => distance(p, q)));
+    const between = (p: Point, q: Point) => [0.25, 0.5, 0.75].map((t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }));
+    const long = holes.length === 2 && distance(holes[0]!, holes[1]!) > 1.5; // a wire, which has no holes in between
+    const spots = [...at(join, join.path.filter((name) => !join.solder.includes(name))), ...holes.slice(1).flatMap((p, i) => (long ? between(holes[i]!, p) : [middle([p, holes[i]!])]))];
+    const score = (p: Point) => near(p, joints) + near(p, others) + 2 * near(p, placed);
+    placed.push(spots.reduce((best, p) => (score(p) > score(best) ? p : best)));
+  }
+  return placed;
+}
+
+/** This step's runs beneath the board, each in its own color with its number, ringed where it is soldered. */
+function Joins({ joins, scene }: { joins: Join[]; scene: Scene }) {
+  const spots = badges(joins, scene);
+  const path = ({ placement }: Join) => `M${pinsOf(placement, scene).map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}`;
+  return (
+    <>
+      {joins.map((join) => (
+        <G key={join.number}>
+          <Path d={path(join)} stroke={join.color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          {join.placement.part.kind === 'wire' ? (
+            <Cable d={path(join)} color={join.placement.part.color} theme={scene.theme} />
+          ) : (
+            <Path d={path(join)} stroke="#d3d7db" strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          )}
+        </G>
+      ))}
+      {joins.map((join) => pinsOf({ ...join.placement, holes: join.solder }, scene).map((p, i) => <Circle key={`${join.number}-${i}`} cx={n(p.x)} cy={n(p.y)} r={0.85} fill="#eef0f2" stroke={join.color} strokeWidth={0.45} />))}
+      {joins.map((join, i) => (
+        <G key={join.number}>
+          <Circle cx={n(spots[i]!.x)} cy={n(spots[i]!.y)} r={0.95} fill={join.color} stroke="#1b1c1e" strokeWidth={0.2} />
+          <Label {...spots[i]!} size={1.4} width={1.5} fill="#1b1c1e">{String(join.number)}</Label>
+        </G>
+      ))}
+    </>
+  );
+}
+
 export type GuideStepProps = { guide: Guide; /** Counting from 0. */ step: number } & DrawingOptions;
 
 /**
  * The board as it looks after a step: this step's parts solid with their holes ringed, earlier ones faded.
- * An underside step is drawn turned over, left to right, with the parts on the far side showing through faintly.
+ * An underside step is drawn turned over, left to right, with the parts on the far side showing through faintly. Its runs are
+ * numbered as in `underside`, and ringed where they are soldered.
  * Devices appear from the step that first wires them. A step that adds nothing shows the finished board.
  */
 export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 }: GuideStepProps) {
@@ -105,10 +152,10 @@ export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 
       ))}
       {flipped ? (
         <>
-          <Layer list={onTop} scene={scene} opacity={0.3} />
-          <Layer list={beneath} scene={scene} opacity={0.6} />
-          <Layer list={add} scene={scene} />
-          <Dots list={onTop} scene={scene}>{(at) => <Circle {...at} r={0.8} fill="#d3d7db" stroke={theme.outline} strokeWidth={0.15} />}</Dots>
+          <Layer list={onTop} scene={scene} opacity={0.18} />
+          <Layer list={beneath} scene={scene} opacity={0.4} />
+          <Dots list={onTop} scene={scene}>{(at) => <Circle {...at} r={0.5} fill="#d3d7db" stroke={theme.outline} strokeWidth={0.15} />}</Dots>
+          <Joins joins={underside(guide, index)} scene={scene} />
         </>
       ) : (
         <>
@@ -116,7 +163,7 @@ export function GuideStep({ guide, step: index, theme = themes.auto, scale = 10 
           <Layer list={add} scene={scene} />
         </>
       )}
-      <Dots list={add} scene={scene}>{(at) => <Circle {...at} r={1.05} fill="none" stroke={theme.accent} strokeWidth={0.4} />}</Dots>
+      {!flipped && <Dots list={add} scene={scene}>{(at) => <Circle {...at} r={1.05} fill="none" stroke={theme.accent} strokeWidth={0.4} />}</Dots>}
     </Drawing>
   );
 }

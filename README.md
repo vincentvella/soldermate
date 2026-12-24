@@ -80,7 +80,7 @@ const guide = {
 };
 ```
 
-A `trace` is bare, so it joins every hole it passes. A `wire` with `under: true` is insulated and joins only its ends. On perfboard, parts are drawn from above at their real size, and `checkGuide` also reports bodies that collide.
+A `trace` is bare, so it joins every hole it passes. A `wire` with `under: true` is insulated and joins only its ends. The drawing numbers each one and rings the holes to solder, and `underside(guide, step)` lists them in words. On perfboard, parts are drawn from above at their real size, and `checkGuide` also reports bodies that collide.
 
 ### Wiring
 

@@ -66,6 +66,7 @@ ${SOLDERING}`;
 const SOLDERING = `- trace: bare wire and solder on the underside. holes are its corners, each run straight along a row or column. It joins EVERY hole it passes over, including any legs there, so route it around holes that belong to other nets. Two traces that cross are joined.
 - underwire: insulated wire on the underside from one hole to another, soldered to pads that already hold a leg. It joins only its two ends, so use it to cross other traces. Has a color.
 - Each step works on one side only: either parts and wires on top, or traces and underwires beneath. Put an underside step after the parts it joins.
+- Put at most 4 traces and underwires in one step, those of one job together: grounds, then power, then signals. The drawing numbers them 1, 2, 3 in the order you add them, and the exact holes are listed for the reader, so say in the text what each number connects and why ("1 joins every ground") instead of repeating holes. In the first such step also say how: turn the board over like a page, lay bare wire or a leg you cut off along the path, solder it at each ringed hole, and trim it.
 - Bodies must not touch, and no leg may use a hole under another part's body. Seen from above: resistor 6.6 x 2mm along its length, LED 5mm round, TO-92 4.6 x 3.6mm, button 6 x 6mm, electrolytic its can diameter centred between its legs, power-transistor 10 x 4.4mm, sot23-adapter 8 x 2.5mm, chip 6.4mm by 2.54mm per pin pair, connector 6mm deep and about 2.5mm longer each end than its pins.
 - A button takes a hole, the hole 3 rows below, then the same two holes 2 columns right.
 - module: value is its exact name; holes in the pin order given. Offsets are (columns right, rows DOWN) from the first pin, and the whole part may be turned in quarter turns but not mirrored:
@@ -85,7 +86,7 @@ ${Object.entries(DEVICES as Record<string, DeviceDefinition>).map(([kind, d]) =>
 A wire reaches a device's pad with "@", the id and the pad: "@Ring DI". One end may be a hole, or both ends may be pads when two devices connect directly.
 Each device is drawn beside the long edge nearest most of its wires, and its wires leave over that edge, so keep one device's wires in the same half of the board, in holes near the edge, each in its own column.
 nets: the circuit you intend, decided before you place anything. Each net lists everything joined together, as "id.pin" ("R1.1", "D1.A", "C1.+", "S1.2", "U1.GND") and off-board labels ("@Ring GND"). List every pin that is used, except wires, underwires and traces. Off-board terminals that must share ground or power belong in one net.
-steps: 3 to 9 steps, each adding a few related parts, with short instructions that name what to find and which way round it goes. The last step says how to check, power and test it.
+steps: 3 to 12 steps, each adding a few related parts, with short instructions that name what to find and which way round it goes. The last step says how to check, power and test it.
 Use only the parts given. If the project assumes something they don't own, say so in the step. Plain language, no markdown.`;
 
 function readPart(placed: Placed): Part {

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../demo/afterglow';
 import { lamp } from '../demo/lamp';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
 import { partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
@@ -314,4 +314,25 @@ test('a converter joins its own IN- and OUT-', () => {
   expect(checkGuide(guide)).toEqual([]);
   expect(checkWiring(guide, [['@Boost IN-', '@Boost OUT-'], ['@Boost IN+']])).toEqual([]);
   expect(checkWiring(guide, [['@Boost IN-'], ['@Boost OUT-'], ['@Boost IN+']])[0]).toContain('should be separate');
+});
+
+test('an underside step lists each run and where to solder it', () => {
+  const guide = perf(
+    [{ id: 'R1', part: resistor, holes: ['c2', 'c6'] }, { id: 'R2', part: resistor, holes: ['e6', 'e10'] }],
+    [{ part: { kind: 'trace' }, holes: ['c6', 'f6', 'f9'] }, { part: { kind: 'wire', color: 'red', under: true }, holes: ['c2', 'e10'] }],
+  );
+  expect(checkGuide(guide)).toEqual([]);
+  const [track, wire] = underside(guide, 1);
+  expect(track!.path).toEqual(['c6', 'd6', 'e6', 'f6', 'f7', 'f8', 'f9']); // in order, round the corner
+  expect(track!.text).toBe('bare wire from c6 to f6 to f9. Solder at c6, e6, f6 and f9.'); // not d6, f7 or f8: nothing is there
+  expect(wire!.text).toBe('red insulated wire from c2 to e10. Solder only its two ends.');
+  expect(underside(guide, 0)).toEqual([]);
+  // Two runs that only cross are joined there, in the same step or a later one.
+  const trace = (...holes: string[]) => ({ part: { kind: 'trace' } as Part, holes });
+  expect(underside(perf([trace('d2', 'd6'), trace('b4', 'f4')]), 0).map((j) => j.solder)).toEqual([['d2', 'd4', 'd6'], ['b4', 'd4', 'f4']]);
+  expect(underside(perf([trace('d2', 'd6')], [trace('b4', 'f4')]), 1)[0]!.solder).toEqual(['b4', 'd4', 'f4']);
+  const svg = stepSvg(guide, 1);
+  expect(svg).toContain('>1</text>');
+  expect(svg).toContain('>2</text>');
+  expect(svg).not.toMatch(/NaN|undefined|Infinity/);
 });

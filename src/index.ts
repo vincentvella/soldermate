@@ -8,6 +8,7 @@ export { DEVICES, padNames, type Device as DeviceData, type DeviceKind } from '.
 export { GUIDE_SCHEMA, guidePrompt, readGuide } from './guide/ask.js';
 export { checkGuide, checkWiring } from './guide/check.js';
 export { partsList, type Guide, type Placement, type Step } from './guide/model.js';
+export { underside, type Join } from './guide/underside.js';
 export { MODULES, type ModuleName } from './modules/index.js';
 export { describe, PARTS, pinNames, type Part as PartData, type PartKind } from './parts/index.js';
 export type { LedColor } from './parts/led.js';
