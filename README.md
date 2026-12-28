@@ -5,8 +5,8 @@
 [Docs](https://soldermate.vercel.app/docs/) · [Every drawing](https://soldermate.vercel.app/storybook/) · [npm](https://www.npmjs.com/package/soldermate)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-dark.svg">
-  <img src="assets/bench-light.svg" alt="A resistor, an LED, capacitors, a chip, a trimmer, a buzzer, a XIAO board, an LED ring, a servo, a rotary encoder and a screw, all drawn by soldermate">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/bench-dark.svg">
+  <img src="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/bench-light.svg" alt="A resistor, an LED, capacitors, a chip, a trimmer, a buzzer, a XIAO board, an LED ring, a servo, a rotary encoder and a screw, all drawn by soldermate">
 </picture>
 
 ```sh
@@ -27,9 +27,9 @@ Say what each step adds and which holes it goes in. soldermate draws the board a
 
 <table>
   <tr>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-1-dark.svg"><img src="assets/step-1-light.svg" alt="A small breadboard with a red LED, its two holes ringed"></picture></td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-2-dark.svg"><img src="assets/step-2-light.svg" alt="The same board with a resistor added and the LED faded"></picture></td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-3-dark.svg"><img src="assets/step-3-light.svg" alt="The same board with a red and a black wire running to an Arduino Uno"></picture></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-1-dark.svg"><img src="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-1-light.svg" alt="A small breadboard with a red LED, its two holes ringed"></picture></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-2-dark.svg"><img src="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-2-light.svg" alt="The same board with a resistor added and the LED faded"></picture></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-3-dark.svg"><img src="https://raw.githubusercontent.com/vincentvella/soldermate/main/assets/step-3-light.svg" alt="The same board with a red and a black wire running to an Arduino Uno"></picture></td>
   </tr>
   <tr>
     <td valign="top"><b>1.</b> Push in the LED, long leg on the left.</td>
