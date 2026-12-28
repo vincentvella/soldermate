@@ -1,0 +1,65 @@
+---
+title: Getting started
+description: Install soldermate, draw a part, then show how to build something with it.
+---
+
+```sh
+npm install soldermate
+```
+
+It needs React 18 or 19. For phones, see [React Native](/docs/react-native/).
+
+## Draw a part
+
+```tsx
+import { Part } from 'soldermate';
+
+<Part kind="resistor" value="4k7" tolerance={5} />
+<Part kind="ceramic" value="100nF" />
+<Part kind="led" color="red" />
+```
+
+<Bench>
+  <Part kind="resistor" value="4k7" tolerance={5} scale={10} />
+  <Part kind="ceramic" value="100nF" scale={10} />
+  <Part kind="led" color="red" scale={10} />
+</Bench>
+
+The resistor worked out its own bands (yellow, violet, red, gold), and the capacitor its own marking (104).
+
+`scale` is pixels per millimetre. Use one scale throughout and everything is the right size next to everything else.
+
+## Show a step
+
+A guide is plain data. Each step says what to add, and which holes it goes in:
+
+```tsx
+import { GuideStep, type Guide } from 'soldermate';
+
+const guide: Guide = {
+  title: 'Blink an LED',
+  board: { kind: 'breadboard', size: 'mini' },
+  steps: [
+    {
+      text: 'Push in the LED, long leg on the left.',
+      add: [{ part: { kind: 'led', color: 'red' }, holes: ['e9', 'e10'] }],
+    },
+    {
+      text: 'Add the 470Ω resistor, either way round.',
+      add: [{ part: { kind: 'resistor', value: '470Ω' }, holes: ['c5', 'c9'] }],
+    },
+  ],
+};
+
+<GuideStep guide={guide} step={1} />
+```
+
+<BlinkStep step={1} />
+
+The second step rings the resistor's holes and fades the LED, which is already in.
+
+## Next
+
+- [Parts, devices and items](/docs/drawings/): what can be drawn
+- [Guides](/docs/guides/): steps, parts lists and page-by-page instructions
+- [Storybook](/storybook/): every drawing, with its settings to play with

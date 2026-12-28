@@ -19,7 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The resistor body outline in src/parts/resistor.tsx is from @wokwi/elements
-(https://github.com/wokwi/wokwi-elements), MIT License,
-Copyright (c) 2020 Uri Shaked, under the same terms as above.

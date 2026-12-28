@@ -1,0 +1,46 @@
+---
+title: Guides
+description: Describe a build as data, then draw it one step at a time.
+---
+
+A guide is one title, one board and a list of steps. It is plain JSON, so you can store it, send it or have something else write it.
+
+```ts
+type Guide = { title: string; board?: Board; devices?: Device[]; steps: Step[] };
+type Step = { text: string; add?: Placement[] };
+type Placement = { part: Part; holes: string[]; id?: string };
+```
+
+- `holes` are in the part's own pin order, which `pinNames(part)` gives. An LED is `['A', 'K']`, so its long leg comes first.
+- `id` names a part, like `R1`, so its [connections can be checked](/docs/checking/).
+- A step with no `add` shows the finished board. Use it for "check your work" and "plug it in".
+- A project with two boards is two guides.
+
+## Drawing it
+
+```tsx
+{guide.steps.map((step, i) => (
+  <section key={i}>
+    <p>{step.text}</p>
+    <GuideStep guide={guide} step={i} />
+  </section>
+))}
+```
+
+<BlinkStep step={0} />
+<BlinkStep step={1} />
+<BlinkStep step={2} />
+
+This step's parts are solid with their holes ringed, and earlier ones are faded. A device appears from the step that first wires it.
+
+Each drawing has a label for screen readers with the title, the step's number and its text.
+
+## The parts list
+
+`partsList(guide)` counts everything in the guide, for a "you will need" page:
+
+```tsx
+{partsList(guide).map(({ part, quantity }) => (
+  <li key={describe(part)}><Part {...part} /> {quantity} × {describe(part)}</li>
+))}
+```

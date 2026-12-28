@@ -1,0 +1,35 @@
+---
+title: Using a language model
+description: Have a model write a guide, or pick the right drawing for a part.
+---
+
+soldermate gives you the prompt, the schema for the answer, and the code that reads it. You bring the model: nothing here calls one.
+
+## Writing a guide
+
+Send `guidePrompt(board)` as the system prompt and `GUIDE_SCHEMA` as the JSON schema of the reply. Your message is the project and the parts to use.
+
+```ts
+import { GUIDE_SCHEMA, guidePrompt, readGuide } from 'soldermate';
+
+const board = { kind: 'breadboard', size: 'half' };
+const reply = await askYourModel({ system: guidePrompt(board), schema: GUIDE_SCHEMA, message: 'Blink an LED from an Arduino Uno…' });
+
+const { guide, problems } = readGuide(reply, board);
+```
+
+`problems` covers both [checks](/docs/checking/), against the circuit the model said it meant. If there are any, send them back and ask again. A model often gets a layout wrong the first time, and the sentences are usually enough for it to fix one.
+
+[`experiments/layout.ts`](https://github.com/vincentvella/soldermate/blob/main/experiments/layout.ts) does this with Claude Code.
+
+## Choosing a drawing
+
+For a parts list or an inventory, a model can match "bag of 4.7k resistors" to a drawing. Give it `choicePrompt`, the catalogue of everything drawn on its own, and `CHOICE_SCHEMA`.
+
+```ts
+import { CHOICE_SCHEMA, choicePrompt, readChoice } from 'soldermate';
+
+const picture = readChoice(reply); // { part } | { item } | { device } | { board }, or null for "none"
+```
+
+It throws, saying why, when the answer isn't in the catalogue. The result is plain JSON, so you can store it. Draw it with `Part`, `Item` or `Device`, or draw a board as a `GuideStep` with one empty step.

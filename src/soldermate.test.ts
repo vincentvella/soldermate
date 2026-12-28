@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../stories/afterglow';
 import { lamp } from '../stories/lamp';
+import { blink, blinkNets } from '../website/lib/blink';
 import { boardSize, CHOICE_SCHEMA, choicePrompt, guidePrompt, readChoice, readGuide, ceramicCode, checkGuide, checkWiring, describe, describeItem, DEVICES, GUIDE_SCHEMA, ITEMS, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
 import { itemSvg, partSvg, stepSvg } from './static';
 
@@ -408,4 +409,9 @@ test('a board is as large as boardSize says', () => {
     const [, w, h] = stepSvg({ title: '', board, steps: [{ text: '' }] }, 0, { scale: 1 }).match(/width="([\d.]+)" height="([\d.]+)"/)!.map(Number);
     expect([w, h]).toEqual(boardSize(board).map((mm) => Number(mm.toFixed(2))));
   }
+});
+
+test('the example in the docs and the README goes together', () => {
+  expect(checkGuide(blink)).toEqual([]);
+  expect(checkWiring(blink, blinkNets)).toEqual([]);
 });

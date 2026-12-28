@@ -1,0 +1,36 @@
+---
+title: Themes and SVG files
+description: Light, dark, your own colours, and drawings without a browser.
+---
+
+## Light and dark
+
+By default drawings follow the page's CSS `color-scheme`, so they change along with the rest of it:
+
+```css
+:root { color-scheme: light dark; }
+```
+
+Parts keep their real colours. Leads, outlines and the board change.
+
+To choose one yourself, or change its colours:
+
+```tsx
+import { Part, themes } from 'soldermate';
+
+<Part kind="led" color="red" theme={themes.dark} />
+<Part kind="led" color="red" theme={{ ...themes.light, outline: '#000' }} />
+```
+
+## SVG files
+
+`soldermate/static` gives the same drawings as SVG strings, for a server, a script or a test. It needs `react-dom`.
+
+```ts
+import { themes } from 'soldermate';
+import { itemSvg, partSvg, stepSvg } from 'soldermate/static';
+
+await writeFile('step-1.svg', stepSvg(guide, 0, { theme: themes.light, scale: 10 }));
+```
+
+Pick `themes.light` or `themes.dark` for files: the default uses CSS that many image viewers and converters don't understand.

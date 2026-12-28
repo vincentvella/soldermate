@@ -1,0 +1,35 @@
+---
+title: Checking a guide
+description: Find mistakes before anyone picks up a soldering iron.
+---
+
+Both checks return a list of sentences you can show as they are. An empty list means nothing was found.
+
+## Does it go together?
+
+```ts
+import { checkGuide } from 'soldermate';
+
+checkGuide(guide);
+// ['Step 4: 1k resistor (brown, black, red) uses z3, which is not on the board']
+```
+
+It finds holes that don't exist or are used twice, legs that don't reach, parts shorted by the board, and, on boards you solder, bodies that collide.
+
+## Is it connected as you meant?
+
+Give parts an `id`, then list what should be joined. Pins are named as in `pinNames`.
+
+```ts
+import { checkWiring } from 'soldermate';
+
+checkWiring(guide, [
+  ['@Uno D9', 'R1.1'],
+  ['R1.2', 'D1.A'],
+  ['D1.K', '@Uno GND'],
+]);
+```
+
+It follows the board's own strips, the wires and the solder, then reports anything joined that shouldn't be, and anything that should be but isn't. Run `checkGuide` first.
+
+<Callout type="warn">Neither check knows whether the circuit works or is safe. Check polarity, voltage and current yourself, especially with batteries and mains supplies.</Callout>

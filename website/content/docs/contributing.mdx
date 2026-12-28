@@ -1,0 +1,44 @@
+---
+title: Contributing
+description: Add a drawing, run the project and release it.
+---
+
+```sh
+git clone https://github.com/vincentvella/soldermate && cd soldermate
+bun install
+bun run dev    # Storybook, with a story for everything
+bun test
+bun run typecheck
+```
+
+## Add a drawing
+
+Each kind is one file that holds everything about it: pins, size, which holes it fits, how a model should ask for it, and its drawing as JSX.
+
+| To add | Write | Then list it in |
+| --- | --- | --- |
+| a part that goes in holes | a `PartDefinition` in `src/parts/` | `src/parts/index.ts` |
+| a ready-made board with fixed pins | a `ModuleDefinition` in `src/modules/` | `src/modules/index.ts` |
+| a solder board with joined strips | a layout in `PROTOBOARDS` | `src/boards/protoboard.tsx` |
+| something wired from off the board | a `DeviceDefinition` in `src/devices/` | `src/devices/index.tsx` |
+| anything a guide doesn't place | an `ItemDefinition` in `src/items/` | `src/items/index.ts` |
+
+Then say how to recognise it in `src/choose.ts`, so a model can choose it (types fail until you do; solder boards list themselves, but describe a new one there too), and add a story (a test fails until you do).
+
+- All sizes are in millimetres.
+- Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native.
+- Write text with `Label` or `Print` from `src/shapes.tsx`, never `Text`: macOS puts tiny type off-centre.
+
+## This site
+
+It lives in `website/` and draws with the library beside it.
+
+```sh
+cd website && bun install && bun run dev
+```
+
+The README's pictures are files in `assets/`. After changing a drawing they show, run `bun scripts/pictures.tsx`.
+
+## Release
+
+Bump `version` in `package.json` and push to `main`: GitHub runs the checks and publishes it to npm. Other pushes only run the checks.

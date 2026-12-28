@@ -1,0 +1,99 @@
+---
+title: Parts, devices and items
+description: The three components that draw one thing, and what each is for.
+---
+
+The [Storybook](/storybook/) shows every kind, with its settings. This page is about which component to reach for.
+
+| Component | Draws | List |
+| --- | --- | --- |
+| `Part` | things that go in a board's holes | `PARTS`, `MODULES` |
+| `Device` | things wired to a board from outside | `DEVICES` |
+| `Item` | things on the bench that a guide never places | `ITEMS` |
+
+## Parts
+
+```tsx
+<Part kind="chip" name="NE555" pins={8} />
+<Part kind="transistor" name="2N3904" />
+<Part kind="connector" style="screw-terminal" pins={3} />
+```
+
+<Bench>
+  <Part kind="chip" name="NE555" pins={8} scale={9} />
+  <Part kind="transistor" name="2N3904" scale={9} />
+  <Part kind="connector" style="screw-terminal" pins={3} scale={8} />
+</Bench>
+
+The kinds are `resistor`, `ceramic`, `electrolytic`, `diode`, `polyfuse`, `led`, `rgb-led`, `photoresistor`, `thermistor`, `buzzer`, `transistor` (TO-92), `power-transistor` (TO-220), `sot23-adapter`, `chip` (DIP, with `socket` if it sits in one), `connector` (pin header, screw terminal or JST XH), `button`, `slide-switch`, `trimmer`, `wire`, `trace`, `module` and `breakout`.
+
+### Modules
+
+Ready-made boards with fixed pins, such as a XIAO, a Raspberry Pi Pico or a rotary encoder. The names are in `MODULES`.
+
+```tsx
+<Part kind="module" name="XIAO ESP32C6" />
+```
+
+<Bench>
+  <Part kind="module" name="XIAO ESP32C6" scale={7} />
+  <Part kind="module" name="EC11 encoder" scale={7} />
+  <Part kind="module" name="Pro Micro" scale={6} />
+</Bench>
+
+### Breakouts
+
+For any other small board with one row of pins. `size` is in millimetres, along the pins and across.
+
+```tsx
+<Part kind="breakout" name="BME280" pins={['VCC', 'GND', 'SCL', 'SDA']} size={[15, 12]} />
+```
+
+<Bench>
+  <Part kind="breakout" name="BME280" pins={['VCC', 'GND', 'SCL', 'SDA']} size={[15, 12]} scale={9} />
+</Bench>
+
+<Callout type="warn">Sellers put a breakout's pins in different orders. Copy the names printed on yours.</Callout>
+
+## Devices
+
+```tsx
+<Device device={{ id: 'Pan', kind: 'servo' }} />
+<Device device={{ id: 'Pump', kind: 'other', name: 'Water pump', pads: ['+', '-'] }} />
+```
+
+<Bench>
+  <Device device={{ id: 'Pan', kind: 'servo' }} scale={4} />
+  <Device device={{ id: 'Ring', kind: 'led-ring' }} scale={3} />
+  <Device device={{ id: 'Pump', kind: 'other', name: 'Water pump', pads: ['+', '-'] }} scale={4} />
+</Bench>
+
+The kinds are in `DEVICES`, plus `other` for a plain box with the pads you name. `padNames(device)` lists the pads. The `id` is yours: it is what a guide's wires point at, as in [Wiring](/docs/wiring/).
+
+Devices are not to scale with parts, and pads may sit elsewhere on yours, so go by the printed names.
+
+## Items
+
+Screws, nuts, heat shrink, cables, power supplies: useful in a parts list or an inventory.
+
+```tsx
+<Item kind="screw" diameter={3} length={10} />
+<Item kind="plug-cable" pins={4} ends={['jst', 'bare']} />
+```
+
+<Bench>
+  <Item kind="screw" diameter={3} length={10} scale={9} />
+  <Item kind="plug-cable" pins={4} ends={['jst', 'bare']} scale={6} />
+  <Item kind="heat-shrink" diameter={4} scale={9} />
+</Bench>
+
+## Without drawing anything
+
+```ts
+resistorBands('4k7', { tolerance: 5 }); // ['yellow', 'violet', 'red', 'gold']
+ceramicCode('100nF'); // '104'
+describe({ kind: 'led', color: 'red' }); // 'red LED'
+pinNames({ kind: 'led', color: 'red' }); // ['A', 'K']
+```
+
+These are small on their own: a bundler leaves the drawings out if you only use the helpers.

@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/* Solder mask and copper: the green of the boards on a warm paper ground. The green is the only accent, and marks links and
+   buttons. Contrast on the ground: light 6.3:1, dark 8.6:1. */
+:root {
+  --color-fd-primary: #1f6b47;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-background: #faf8f3;
+  --color-fd-card: #ffffff;
+}
+.dark {
+  --color-fd-primary: #7ccba4;
+  --color-fd-primary-foreground: #14181a;
+  --color-fd-background: #161716;
+  --color-fd-card: #1d1f1d;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Where drawings lie: a dot for every hole, as on perfboard. */
+.bench {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.75rem 2.25rem;
+  padding: 2rem 1.25rem;
+  margin-block: 1.5rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.5rem;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-fd-foreground) 13%, transparent) 1px, transparent 1.4px) center / 20.32px 20.32px var(--color-fd-card);
+}
+.bench svg {
+  max-width: 100%;
+  height: auto;
+}

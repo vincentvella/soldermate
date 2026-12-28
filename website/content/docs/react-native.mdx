@@ -1,0 +1,33 @@
+---
+title: React Native
+description: The same components on a phone.
+---
+
+Drawing goes through [react-native-svg](https://github.com/software-mansion/react-native-svg), which your app needs:
+
+```sh
+npx expo install react-native-svg
+npm install soldermate
+```
+
+Then use the same components:
+
+```tsx
+import { Part } from 'soldermate';
+
+<Part kind="module" name="XIAO ESP32C6" scale={6} />
+```
+
+## Light and dark
+
+Drawings follow the phone's setting. In Expo, that needs this in `app.json`, otherwise the app is always told "light":
+
+```json
+{ "expo": { "userInterfaceStyle": "automatic" } }
+```
+
+You can also pass `theme={themes.light}` or `theme={themes.dark}`.
+
+## What has been tried
+
+Every part, module, device and board in version 0.7.1 was drawn in the iOS simulator with Expo SDK 58. It bundles for Android, but hasn't been run there yet. If you try it, [say how it went](https://github.com/vincentvella/soldermate/issues).

@@ -1,0 +1,37 @@
+---
+title: Wiring
+description: Run wires from the board to an Arduino, a motor or a strip of LEDs.
+---
+
+List what the board is wired to in `devices`. A wire's hole can then be a device's pad: `@`, the device's `id`, a space, and the pad's name.
+
+```ts
+const guide = {
+  title: 'Blink an LED',
+  board: { kind: 'breadboard', size: 'mini' },
+  devices: [{ id: 'Uno', kind: 'arduino-uno' }],
+  steps: [
+    // …
+    {
+      text: 'Run two wires to the Arduino: red to pin 9, black to ground.',
+      add: [
+        { part: { kind: 'wire', color: 'red' }, holes: ['a5', '@Uno D9'] },
+        { part: { kind: 'wire', color: 'black' }, holes: ['a10', '@Uno GND'] },
+      ],
+    },
+  ],
+};
+```
+
+<BlinkStep step={2} />
+
+- `padNames(device)` lists a device's pads.
+- A wire can join two devices.
+- To screw or plug a wire onto a `connector` on the board, give it the same hole as the connector's pin.
+- A label that matches no device is written at the board's edge, so `'@battery +'` works without drawing a battery.
+
+Anything without a drawing can be `other`: a plain box with the pads you name.
+
+```ts
+devices: [{ id: 'Pump', kind: 'other', name: 'Water pump', pads: ['+', '-'] }]
+```

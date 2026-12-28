@@ -1,0 +1,52 @@
+---
+title: Boards and soldering
+description: Breadboards, perfboard and boards with strips, and how to show the work underneath.
+---
+
+`board` is a half-size breadboard when left out.
+
+| `board` | What it is |
+| --- | --- |
+| `{ kind: 'breadboard', size: 'full' }` | 63 columns; `'half'` has 30, and `'mini'` has 17 and no rails |
+| `{ kind: 'perfboard', columns, rows }` | separate holes, any size up to 26 rows; `brown: true` for phenolic board |
+| `{ kind: 'protoboard', name: '7x7 strips' }` | a solder board with holes already joined in strips; the names are in `PROTOBOARDS` |
+
+## Naming holes
+
+- **Breadboard:** `a1` to `j30`, with row a at the bottom. The rails are `top+1`, `top-1`, `bottom+1` and `bottom-1`.
+- **Perfboard:** `a1` is at the bottom left, seen from the parts side. A 4 × 6 cm board is 20 columns by 14 rows.
+- **Protoboard:** like perfboard. The real one has no letters or numbers, so mark column 1 and row a.
+
+## Soldering on perfboard
+
+Every hole is separate, so joints are made underneath, in steps of their own. Those are drawn with the board turned over, left to right.
+
+```ts
+const guide = {
+  title: 'Two resistors in a row',
+  board: { kind: 'perfboard', columns: 12, rows: 7 },
+  steps: [
+    { text: 'Fit both resistors.', add: [
+      { id: 'R1', part: { kind: 'resistor', value: '1k' }, holes: ['c2', 'c6'] },
+      { id: 'R2', part: { kind: 'resistor', value: '1k' }, holes: ['e6', 'e10'] },
+    ] },
+    { text: 'Turn the board over and join them.', add: [{ part: { kind: 'trace' }, holes: ['c6', 'e6'] }] },
+  ],
+};
+```
+
+<Bench>
+  <GuideStep guide={{ title: 'Two resistors in a row', board: { kind: 'perfboard', columns: 12, rows: 7 }, steps: [{ text: 'Fit both resistors.', add: [{ id: 'R1', part: { kind: 'resistor', value: '1k' }, holes: ['c2', 'c6'] }, { id: 'R2', part: { kind: 'resistor', value: '1k' }, holes: ['e6', 'e10'] }] }] }} step={0} scale={9} />
+  <GuideStep guide={{ title: 'Two resistors in a row', board: { kind: 'perfboard', columns: 12, rows: 7 }, steps: [{ text: 'Fit both resistors.', add: [{ id: 'R1', part: { kind: 'resistor', value: '1k' }, holes: ['c2', 'c6'] }, { id: 'R2', part: { kind: 'resistor', value: '1k' }, holes: ['e6', 'e10'] }] }, { text: 'Turn the board over and join them.', add: [{ part: { kind: 'trace' }, holes: ['c6', 'e6'] }] }] }} step={1} scale={9} />
+</Bench>
+
+- A `trace` is bare wire, so it joins every hole it passes.
+- A `wire` with `under: true` is insulated, and joins only its two ends.
+
+The drawing numbers each run and rings the holes to solder. `underside(guide, step)` says the same in words, to put beside it:
+
+```ts
+underside(guide, 1).map((join) => join.text);
+```
+
+`boardSize(board)` gives a board's size in millimetres.
