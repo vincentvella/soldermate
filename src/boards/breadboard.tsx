@@ -1,6 +1,7 @@
 import { G, Path, Rect } from '#svg';
 import { n, PITCH } from '../geometry.js';
-import { Mark, upTo, type Surface } from './define.js';
+import { Print } from '../shapes.js';
+import { upTo, type Surface } from './define.js';
 
 /** Columns in each size, and whether it has rails. */
 export const BREADBOARDS = { half: { columns: 30, rails: true }, full: { columns: 63, rails: true }, mini: { columns: 17, rails: false } };
@@ -37,16 +38,16 @@ export function breadboard(size: BreadboardSize = 'half'): Surface {
           const mark = row.endsWith('-') ? '−' : row.slice(-1);
           return (
             <G key={row}>
-              <Mark x={1.1} y={y} size={1.4} fill={color}>{mark}</Mark>
-              <Mark x={width - 1.1} y={y} size={1.4} fill={color}>{mark}</Mark>
+              <Print x={1.1} y={y} size={1.4} fill={color}>{mark}</Print>
+              <Print x={width - 1.1} y={y} size={1.4} fill={color}>{mark}</Print>
               {rail && <Path d={`M${PITCH} ${n(y + (plus ? -1.2 : 1.2))}H${n(count * PITCH)}`} stroke={color} strokeWidth={0.25} />}
             </G>
           );
         })}
         {columns.filter((c) => c % 5 === 0).map((c) => (
           <G key={c}>
-            <Mark x={c * PITCH} y={2 * PITCH + 0.3} size={1.4} fill={theme.text}>{String(c)}</Mark>
-            <Mark x={c * PITCH} y={15 * PITCH - 0.3} size={1.4} fill={theme.text}>{String(c)}</Mark>
+            <Print x={c * PITCH} y={2 * PITCH + 0.3} size={1.4} fill={theme.text}>{String(c)}</Print>
+            <Print x={c * PITCH} y={15 * PITCH - 0.3} size={1.4} fill={theme.text}>{String(c)}</Print>
           </G>
         ))}
         <Path d={holes} fill={theme.hole} />

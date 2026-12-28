@@ -1,6 +1,6 @@
 {
   "name": "soldermate",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "React components that draw electronic parts and build guides, like a model kit.",
   "license": "MIT",
   "repository": {

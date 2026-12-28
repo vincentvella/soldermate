@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../stories/afterglow';
 import { lamp } from '../stories/lamp';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, DEVICES, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
-import { partSvg, stepSvg } from './static';
+import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, describeItem, DEVICES, GUIDE_SCHEMA, ITEMS, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
+import { itemSvg, partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
 
@@ -358,4 +358,20 @@ test('an underside step lists each run and where to solder it', () => {
   expect(svg).toContain('>1</text>');
   expect(svg).toContain('>2</text>');
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+});
+
+test('labels are set large and shrunk, since macOS misplaces tiny type', () => {
+  const sizes = [partSvg({ kind: 'transistor', name: 'TMP36' }), stepSvg(lamp, 0), stepSvg(afterglow, 0)].flatMap((svg) => [...svg.matchAll(/<text[^>]*font-size="([\d.]+)"/g)].map((m) => Number(m[1])));
+  expect(sizes.length).toBeGreaterThan(50);
+  expect(Math.min(...sizes)).toBeGreaterThan(20);
+});
+
+test('items draw at their own size and are never offered to a guide', () => {
+  expect(ITEMS.screw.size({ kind: 'screw', diameter: 2, length: 8 })).toEqual([10, 3.8]);
+  expect(describeItem({ kind: 'jumper-wires', ends: 'male-female' })).toBe('male-to-female jumper wires');
+  const label = itemSvg({ kind: 'wall-adapter', label: '"><script>' });
+  expect(label).not.toContain('<script');
+  for (const length of [1, 4, 30]) for (const diameter of [1.6, 2, 5]) expect(itemSvg({ kind: 'screw', diameter, length })).not.toMatch(/NaN|undefined|Infinity/);
+  const offered = JSON.stringify(GUIDE_SCHEMA) + guidePrompt({ kind: 'breadboard' });
+  for (const kind of ['heat-shrink', 'wall-adapter', 'jst-housing']) expect(offered).not.toContain(kind);
 });

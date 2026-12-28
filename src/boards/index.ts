@@ -9,7 +9,7 @@ export type Board =
   /** "a1" to "j30" with row a at the bottom, and the rails "top+1", "top-1", "bottom+1", "bottom-1". Half size when `size` is left out; full has 63 columns, and mini has 17 and no rails. */
   | { kind: 'breadboard'; size?: BreadboardSize }
   /** Separate plated holes, "a1" at the bottom left, seen from the parts side. A 4 × 6 cm board is 20 columns by 14 rows. */
-  | { kind: 'perfboard'; columns: number; rows: number }
+  | { kind: 'perfboard'; columns: number; rows: number; /** Phenolic instead of green. */ brown?: boolean }
   /** A solder board whose holes are already joined in strips, from `PROTOBOARDS`. Named like a perfboard's. */
   | { kind: 'protoboard'; name: ProtoboardName };
 
@@ -18,7 +18,7 @@ export const isSoldered = (board?: Board) => board !== undefined && board.kind !
 
 export function surface(board: Board = { kind: 'breadboard' }): Surface {
   if (board.kind === 'breadboard') return breadboard(board.size);
-  return board.kind === 'perfboard' ? perfboard(board.columns, board.rows) : protoboard(board.name);
+  return board.kind === 'perfboard' ? perfboard(board.columns, board.rows, board.brown) : protoboard(board.name);
 }
 
 /** Every hole a run through these corners passes over, in order, or null when a leg of it isn't straight along a row or column. */

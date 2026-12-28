@@ -8,14 +8,23 @@ export function Line({ from, to, color, width }: { from: Point; to: Point; color
   return <Path d={`M${n(from.x)} ${n(from.y)}L${n(to.x)} ${n(to.y)}`} stroke={color} strokeWidth={width} strokeLinecap="round" fill="none" />;
 }
 
-/** Text centred on a point, shrunk to fit `width`. */
-export function Label({ children, x, y, size, width, fill, turn }: Point & { children: string; size: number; width: number; fill: string; /** Degrees, about the point. */ turn?: number }) {
-  const fit = Math.min(size, width / (children.length * 0.62));
+type PrintProps = Point & { children: string; size: number; fill: string; /** Degrees, about the point. */ turn?: number; anchor?: 'start' | 'middle' | 'end' };
+
+/**
+ * All text goes through here. It is set 100 times too large and shrunk again, because macOS measures type only a few units
+ * tall wrongly and then puts it off-centre.
+ */
+export function Print({ children, x, y, size, fill, turn, anchor = 'middle' }: PrintProps) {
   return (
-    <Text x={n(x)} y={n(y + fit * 0.35)} fontFamily="Helvetica, Arial, sans-serif" fontSize={n(fit)} textAnchor="middle" fill={fill} transform={turn === undefined ? undefined : `rotate(${turn} ${n(x)} ${n(y)})`}>
+    <Text transform={`translate(${n(x)} ${n(y)})${turn === undefined ? '' : ` rotate(${turn})`} scale(0.01)`} y={n(size * 35)} fontFamily="Helvetica, Arial, sans-serif" fontSize={n(size * 100)} textAnchor={anchor} fill={fill}>
       {children}
     </Text>
   );
+}
+
+/** Text centred on a point, shrunk to fit `width`. */
+export function Label({ size, width, ...print }: Omit<PrintProps, 'anchor'> & { width: number }) {
+  return <Print {...print} size={Math.min(size, width / (print.children.length * 0.62))} />;
 }
 
 export const WIRES = { red: '#d23b33', black: '#2b2b2b', blue: '#2f63bd', green: '#2f8a4c', yellow: '#e3b92a', orange: '#e87a1d', white: '#f2f2f2' };

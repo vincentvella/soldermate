@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Circle, G, Path, Text, useTheme } from '#svg';
+import { Circle, G, Path, useTheme } from '#svg';
 import { isSoldered, surface, type Surface } from '../boards/index.js';
 import { findPad } from '../devices/index.js';
 import { distance, middle, n, type Point } from '../geometry.js';
@@ -8,7 +8,7 @@ import { arrange, beside, depth, leavesDown, wirePath, type Arrangement } from '
 import { isOffBoard, isUnder, placements, type Guide, type Placement } from '../guide/model.js';
 import { underside, type Join } from '../guide/underside.js';
 import { definition, describe, pinNames } from '../parts/index.js';
-import { Cable, Label } from '../shapes.js';
+import { Cable, Label, Print } from '../shapes.js';
 import type { Theme } from '../theme.js';
 import { DeviceBody } from './device.js';
 import { Drawing, type DrawingOptions } from './drawing.js';
@@ -38,9 +38,7 @@ function OffBoardWire({ placement, label, scene }: { placement: Placement; label
   return (
     <>
       <Cable d={`M${n(hole.x)} ${n(hole.y)}L${n(hole.x)} ${n(y)}`} color={part.color} theme={theme} />
-      <Text transform={`translate(${n(hole.x + 0.5)} ${n(y + (down ? 1 : -1))}) rotate(-90)`} fontFamily="Helvetica, Arial, sans-serif" fontSize={1.5} textAnchor={down ? 'end' : 'start'} fill={theme.text}>
-        {label.slice(1)}
-      </Text>
+      <Print x={hole.x} y={y + (down ? 1 : -1)} size={1.5} turn={-90} anchor={down ? 'end' : 'start'} fill={theme.text}>{label.slice(1)}</Print>
     </>
   );
 }

@@ -1,7 +1,8 @@
 import type { ComponentType } from 'react';
 
-import { G, Text } from '#svg';
+import { G } from '#svg';
 import { n, PITCH, type Point } from '../geometry.js';
+import { Print } from '../shapes.js';
 import type { Theme } from '../theme.js';
 
 /** A hole, and the name of everything the board itself joins it to. */
@@ -15,10 +16,6 @@ export type Surface = {
   Drawing: ComponentType<{ theme: Theme; flipped: boolean }>;
 };
 
-export function Mark({ children, x, y, size, fill }: Point & { children: string; size: number; fill: string }) {
-  return <Text x={n(x)} y={n(y + size * 0.35)} fontFamily="Helvetica, Arial, sans-serif" fontSize={size} textAnchor="middle" fill={fill}>{children}</Text>;
-}
-
 type EdgeNamesProps = { rows: { name: string; y: number }[]; columns: { name: string; x: number }[]; width: number; top: number; bottom: number; theme: Theme };
 
 /** Row letters down both sides of a board, and column numbers along both long edges. */
@@ -27,14 +24,14 @@ export function EdgeNames({ rows, columns, width, top, bottom, theme }: EdgeName
     <>
       {rows.map(({ name, y }) => (
         <G key={name}>
-          <Mark x={0.8} y={y} size={1.3} fill={theme.print}>{name}</Mark>
-          <Mark x={width - 0.8} y={y} size={1.3} fill={theme.print}>{name}</Mark>
+          <Print x={0.8} y={y} size={1.3} fill={theme.print}>{name}</Print>
+          <Print x={width - 0.8} y={y} size={1.3} fill={theme.print}>{name}</Print>
         </G>
       ))}
       {columns.map(({ name, x }) => (
         <G key={name}>
-          <Mark x={x} y={top + 0.8} size={1.2} fill={theme.print}>{name}</Mark>
-          <Mark x={x} y={bottom - 0.8} size={1.2} fill={theme.print}>{name}</Mark>
+          <Print x={x} y={top + 0.8} size={1.2} fill={theme.print}>{name}</Print>
+          <Print x={x} y={bottom - 0.8} size={1.2} fill={theme.print}>{name}</Print>
         </G>
       ))}
     </>

@@ -22,9 +22,16 @@ Parts: `resistor`, `ceramic`, `electrolytic`, `diode`, `polyfuse`, `led`, `rgb-l
 
 Sellers put a breakout's pins in different orders, so copy the names printed on yours.
 
+Some things are on the bench but never in a guide: screws, nuts, washers, heat shrink, cables, supplies and so on. They are in `ITEMS`:
+
+```tsx
+<Item kind="screw" diameter={2} length={8} />
+<Item kind="plug-cable" pins={4} ends={['jst', 'bare']} />
+```
+
 On the web the components have no state or hooks, so they work in server components too.
 
-For a file, a server or a test, `soldermate/static` gives the same drawings as SVG strings: `partSvg(part)` and `stepSvg(guide, step)`. It needs `react-dom`.
+For a file, a server or a test, `soldermate/static` gives the same drawings as SVG strings: `partSvg(part)`, `itemSvg(item)` and `stepSvg(guide, step)`. It needs `react-dom`.
 
 ## Guides
 
@@ -61,7 +68,7 @@ Neither checks that the circuit itself works or is safe.
 | `board` | What it is |
 | --- | --- |
 | `{ kind: 'breadboard', size: 'full' }` | 63 columns; `'half'` has 30, and `'mini'` has 17 and no rails |
-| `{ kind: 'perfboard', columns, rows }` | Separate holes, any size up to 26 rows |
+| `{ kind: 'perfboard', columns, rows }` | Separate holes, any size up to 26 rows; `brown: true` for phenolic board |
 | `{ kind: 'protoboard', name: '7x7 strips' }` | A solder board with holes already joined in strips; the names are in `PROTOBOARDS` |
 
 A protoboard is worked on like a perfboard, below, with fewer joints to make. Its real one has no letters or numbers, so mark column 1 and row a.
@@ -124,8 +131,9 @@ Each kind is one file that holds everything about it: pins, size, which holes it
 | a ready-made board with fixed pins | a `ModuleDefinition` in `src/modules/` | `src/modules/index.ts` |
 | a solder board with joined strips | a layout in `PROTOBOARDS` | `src/boards/protoboard.tsx` |
 | something wired from off the board | a `DeviceDefinition` in `src/devices/` | `src/devices/index.tsx` |
+| anything a guide doesn't place | an `ItemDefinition` in `src/items/` | `src/items/index.ts` |
 
-Types, checks, the parts list and the model's instructions all read from those lists. Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native. All sizes are in millimetres.
+Types, checks, the parts list and the model's instructions all read from those lists. Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native. Write text with `Label` or `Print` from `src/shapes.tsx`, never `Text`: macOS puts tiny type off-centre. All sizes are in millimetres.
 
 ## Develop
 
