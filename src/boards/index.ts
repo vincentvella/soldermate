@@ -21,6 +21,12 @@ export function surface(board: Board = { kind: 'breadboard' }): Surface {
   return board.kind === 'perfboard' ? perfboard(board.columns, board.rows, board.brown) : protoboard(board.name);
 }
 
+/** Millimetres, with the edge `GuideStep` leaves for the outline when no device is wired to it. */
+export function boardSize(board: Board): [width: number, height: number] {
+  const { width, top, bottom } = surface(board);
+  return [width + 0.4, bottom - top + 0.4];
+}
+
 /** Every hole a run through these corners passes over, in order, or null when a leg of it isn't straight along a row or column. */
 export function holesAlong(board: Surface, corners: string[]): string[] | null {
   const passed = new Set(corners.slice(0, 1));

@@ -17,7 +17,7 @@ import { sot23 } from './sot23.js';
 import { wallAdapter } from './wall-adapter.js';
 import { washer } from './washer.js';
 
-/** Every item. Each key is the `kind` its definition draws. A model writing a guide is never offered these. */
+/** Every item. Each key is the `kind` its definition draws. A model writing a guide is never offered these; one choosing a drawing is, in `src/choose.ts`. */
 export const ITEMS = {
   screw,
   nut,

@@ -1,5 +1,6 @@
-export type { Board } from './boards/index.js';
+export { boardSize, type Board } from './boards/index.js';
 export { PROTOBOARDS, type ProtoboardName } from './boards/protoboard.js';
+export { CHOICE_SCHEMA, choicePrompt, readChoice, type Choice, type Picture } from './choose.js';
 export { Device, type DeviceProps } from './components/device.js';
 export type { DrawingOptions } from './components/drawing.js';
 export { GuideStep, type GuideStepProps } from './components/guide-step.js';

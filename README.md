@@ -115,6 +115,16 @@ const { guide, problems } = readGuide(reply, board);
 
 `problems` covers both checks, using the circuit the model said it meant. If there are any, send them back and ask again; `experiments/layout.ts` does this with Claude Code.
 
+## Having a model choose a drawing
+
+For a parts list or an inventory: give the model `choicePrompt`, the catalogue of everything soldermate draws alone, and `CHOICE_SCHEMA` as the shape of its answer. Then:
+
+```ts
+const picture = readChoice(reply); // { part } | { item } | { device } | { board }, or null for "none"
+```
+
+It throws, saying why, when the answer isn't in the catalogue. The result is plain JSON, so it can be stored. Draw it with `Part`, `Item` or `Device`, or a board as a `GuideStep` with one empty step; `boardSize(board)` is its size in mm.
+
 ## Themes
 
 The default, `themes.auto`, follows the page's CSS `color-scheme`. Parts keep their real colours; leads, outlines and the board change.
@@ -132,6 +142,8 @@ Each kind is one file that holds everything about it: pins, size, which holes it
 | a solder board with joined strips | a layout in `PROTOBOARDS` | `src/boards/protoboard.tsx` |
 | something wired from off the board | a `DeviceDefinition` in `src/devices/` | `src/devices/index.tsx` |
 | anything a guide doesn't place | an `ItemDefinition` in `src/items/` | `src/items/index.ts` |
+
+Then say how to recognise it in `src/choose.ts`, so a model can choose it; types fail until you do (solder boards list themselves, but describe a new one there too).
 
 Types, checks, the parts list and the model's instructions all read from those lists. Draw with the elements from `#svg` (`Rect`, `Path`…) rather than `<rect>`, so the same file works in React Native. Write text with `Label` or `Print` from `src/shapes.tsx`, never `Text`: macOS puts tiny type off-centre. All sizes are in millimetres.
 

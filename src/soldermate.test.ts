@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { afterglow } from '../stories/afterglow';
 import { lamp } from '../stories/lamp';
-import { guidePrompt, readGuide, ceramicCode, checkGuide, checkWiring, describe, describeItem, DEVICES, GUIDE_SCHEMA, ITEMS, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
+import { boardSize, CHOICE_SCHEMA, choicePrompt, guidePrompt, readChoice, readGuide, ceramicCode, checkGuide, checkWiring, describe, describeItem, DEVICES, GUIDE_SCHEMA, ITEMS, MODULES, PARTS, partsList, pinNames, resistorBands, PROTOBOARDS, themes, underside, type Board, type DeviceKind, type Guide, type ModuleName, type PartData as Part, type ProtoboardName } from './index';
 import { itemSvg, partSvg, stepSvg } from './static';
 
 const bands = (...args: Parameters<typeof resistorBands>) => resistorBands(...args)?.join(' ') ?? null;
@@ -374,4 +374,38 @@ test('items draw at their own size and are never offered to a guide', () => {
   for (const length of [1, 4, 30]) for (const diameter of [1.6, 2, 5]) expect(itemSvg({ kind: 'screw', diameter, length })).not.toMatch(/NaN|undefined|Infinity/);
   const offered = JSON.stringify(GUIDE_SCHEMA) + guidePrompt({ kind: 'breadboard' });
   for (const kind of ['heat-shrink', 'wall-adapter', 'jst-housing']) expect(offered).not.toContain(kind);
+});
+
+const choose = (kind: string, rest: object = {}) => readChoice({ kind, value: null, size: null, color: null, pins: null, ...rest });
+
+test('a model can choose anything drawn alone, and gets it as asked for', () => {
+  expect(choose('resistor', { value: '10kΩ metal film' })).toEqual({ part: { kind: 'resistor', value: '10kΩ metal film', digits: 3 } });
+  expect(choose('chip', { value: 'NE555', pins: 8 })).toEqual({ part: { kind: 'chip', name: 'NE555', pins: 8 } });
+  expect(choose('connector', { value: 'jst-xh', pins: 3 })).toEqual({ part: { kind: 'connector', style: 'jst-xh', pins: 3 } });
+  expect(choose('led', { color: 'Red' })).toEqual({ part: { kind: 'led', color: 'red' } });
+  expect(choose('screw', { size: 'M3×10mm' })).toEqual({ item: { kind: 'screw', diameter: 3, length: 10 } });
+  expect(choose('plug-cable', { value: 'jst to bare', pins: 2 })).toEqual({ item: { kind: 'plug-cable', pins: 2, ends: ['jst', 'bare'] } });
+  expect(choose('servo')).toEqual({ device: 'servo' });
+  expect(choose('perfboard', { size: '24x18', color: 'brown' })).toEqual({ board: { kind: 'perfboard', columns: 24, rows: 18, brown: true } });
+  expect(choose('none')).toBeNull();
+});
+
+test('a choice outside the catalogue is refused', () => {
+  const bad: [string, object?][] = [['toString'], ['breakout'], [''], ['chip', { value: 'X', pins: 7 }], ['chip'], ['connector', { value: 'pin-header', pins: 40 }], ['screw', { size: '3' }], ['nut', { size: '-' }], ['module', { value: 'Teensy' }], ['jst-housing', { pins: 2.5 }], ['perfboard', { size: '24.5x18' }], ['perfboard', { size: '24x30' }], ['led', { color: 'pink' }]];
+  for (const [kind, rest] of bad) expect(() => choose(kind, rest)).toThrow();
+  expect(() => readChoice(null)).toThrow();
+});
+
+test('the catalogue covers every kind once', () => {
+  const kinds: string[] = CHOICE_SCHEMA.properties.kind.enum;
+  expect(new Set(kinds).size).toBe(kinds.length); // a part, item, device and board never share a name
+  expect(kinds.toSorted()).toEqual(['none', 'breadboard', 'perfboard', 'protoboard', ...[PARTS, ITEMS, DEVICES].flatMap((t) => Object.keys(t))].filter((k) => k !== 'breakout' && k !== 'trace').toSorted());
+  for (const kind of kinds.slice(1)) expect(choicePrompt).toContain(`\n- ${kind}: `);
+});
+
+test('a board is as large as boardSize says', () => {
+  for (const board of [{ kind: 'breadboard', size: 'mini' }, { kind: 'perfboard', columns: 24, rows: 18 }, { kind: 'protoboard', name: 'solderable breadboard' }] satisfies Board[]) {
+    const [, w, h] = stepSvg({ title: '', board, steps: [{ text: '' }] }, 0, { scale: 1 }).match(/width="([\d.]+)" height="([\d.]+)"/)!.map(Number);
+    expect([w, h]).toEqual(boardSize(board).map((mm) => Number(mm.toFixed(2))));
+  }
 });
