@@ -11,7 +11,7 @@ const BANDS: Record<BandColor, string> = {
   black: '#1b1b1b', brown: '#7a4320', red: '#c8322b', orange: '#e87a1d', yellow: '#ecc92c', green: '#2f8a4c',
   blue: '#2856a8', violet: '#7c4a9e', grey: '#77777a', white: '#fbfbfb', gold: '#a8842c', silver: '#c3c5c8',
 };
-// From @wokwi/elements (MIT, Copyright (c) 2020 Uri Shaked); see LICENSE.
+// From @wokwi/elements (MIT, Copyright (c) 2020 Uri Shaked); see THIRD_PARTY_NOTICES.md.
 const BODY =
   'm4.6918 0c-1.0586 0-1.9185 0.67468-1.9185 1.5022 0 0.82756 0.85995 1.4978 1.9185 1.4978 0.4241 0 0.81356-0.11167 1.1312-0.29411h4.0949c0.31802 0.18313 0.71075 0.29411 1.1357 0.29411 1.0586 0 1.9185-0.67015 1.9185-1.4978 0-0.8276-0.85995-1.5022-1.9185-1.5022-0.42499 0-0.81773 0.11098-1.1357 0.29411h-4.0949c-0.31765-0.18244-0.7071-0.29411-1.1312-0.29411z';
 
