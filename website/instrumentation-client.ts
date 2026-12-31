@@ -26,6 +26,7 @@ if (location.hostname === 'soldermate.vercel.app') {
           }
         }
         event.properties.app = 'soldermate-site';
+        event.properties.$geoip_disable = true; // PostHog would look up a town from the IP address
       }
       return event;
     },
